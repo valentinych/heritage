@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}{{ surname.name }} — сем’і паводле запісаў МК{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="/static/mk.css">{% endblock %}
+{% block page_class %} page-mk{% endblock %}
+{% from "mk_parts.html" import tabs, kin_table, family_table %}
+{% block body %}
+<div class="mk" lang="be">
+  <p><a href="/mk/prozvishchy">← Усе прозвішчы</a></p>
+  <h1>{{ surname.name }}</h1>
+  {{ tabs('surnames') }}
+  {% if surname.forms %}<p class="wrap"><b>Таксама пішуць:</b> {{ surname.forms|join(' · ') }}</p>{% endif %}
+  <p class="muted">Родаў: {{ surname.kins }} · сем’яў: {{ surname.families }}. Радкі, дзе ёсць гэта прозвішча, вылучаны колерам.</p>
+  {% for title, units in surname.parts %}
+  {% if units %}
+  <h2>{{ title }}</h2>
+  {% for unit in units %}
+  <section class="mk-family mk-unit{% if unit.kin %} mk-kin{% endif %}">
+    <h3>
+      {% if unit.kin %}Род: <b>{{ unit.kin.surnames[:4]|join(' · ') or unit.kin.id }}{% if unit.kin.surnames|length > 4 %} і інш.{% endif %}</b>
+      <span class="mk-id">сем’яў: {{ unit.kin.families|length }}</span>
+      {% else %}{{ unit.family.name }}{% if unit.family.surname %} <b>{{ unit.family.surname }}</b>{% endif %}
+      <span class="mk-id">{{ unit.family.id }}{% if unit.family.book %} · {{ unit.family.book }}{% endif %}</span>
+      {% endif %}
+    </h3>
+    <p class="mk-where">{% for name, href in unit.villages %}<a href="{{ href }}">{{ name }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</p>
+    {% if unit.family and unit.family.origin %}
+    <p class="mk-origin">{{ unit.family.origin.text }} <a href="{{ unit.family.origin.href }}">{{ unit.family.origin.label }}</a></p>
+    {% endif %}
+    <ul class="mk-hits">
+      {% for hit in unit.hits %}
+      <li><span class="mk-role">{{ hit.role }}</span> <b>{{ hit.who }}</b>{% if hit.get('of') %} <span class="muted">у запісе пра: {{ hit.of }}</span>{% endif %}{% if unit.kin %} <span class="mk-id">{{ hit.family }}</span>{% endif %}</li>
+      {% endfor %}
+    </ul>
+    <details class="mk-full"{% if surname.open %} open{% endif %}>
+      <summary>{% if unit.kin %}увесь род{% else %}уся сям’я{% endif %}</summary>
+      {% if unit.kin %}{{ kin_table(unit.kin, '', {}, scans) }}{% else %}{{ family_table(unit.family, scans) }}{% endif %}
+    </details>
+  </section>
+  {% endfor %}
+  {% endif %}
+  {% endfor %}
+  <p><a href="#content">Наверх</a> · <a href="/mk/prozvishchy">Усе прозвішчы</a></p>
+</div>
+{% endblock %}

@@ -2,9 +2,11 @@
 {% block title %}Сем’і паводле запісаў МК{% endblock %}
 {% block extra_head %}<link rel="stylesheet" href="/static/mk.css">{% endblock %}
 {% block page_class %} page-mk{% endblock %}
+{% from "mk_parts.html" import tabs %}
 {% block body %}
 <div class="mk" lang="be">
   <h1>Сем’і паводле запісаў МК</h1>
+  {{ tabs('places') }}
   <p>Сем’і з метрычных кніг Новай Мышы, Палонкі, Сталовічаў, Даравы і Крошына, згрупаваныя паводле населеных пунктаў.
     Сем’яў: {{ mk.families }}, населеных пунктаў: {{ mk.places|length }}. Націсніце на назву, каб адкрыць сем’і.</p>
   <nav class="mk-letters" aria-label="Літары">

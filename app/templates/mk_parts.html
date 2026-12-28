@@ -1,0 +1,111 @@
+{% macro value(cell) -%}
+{% for text, href in cell.t %}{% if href %}<a href="{{ href }}"{% if href.startswith('http') %} target="_blank" rel="noopener noreferrer"{% endif %}>{{ text }}</a>{% else %}{{ text }}{% endif %}{% endfor %}
+{%- if cell.n is defined %}<details class="mk-note"><summary>нататка</summary>{{ cell.n }}</details>{% endif %}
+{%- endmacro %}
+
+{% macro tabs(active) %}
+<nav class="filters" aria-label="Як паказваць">
+  <a href="/mk"{% if active == 'places' %} aria-current="page"{% endif %}>Паводле населеных пунктаў</a>
+  <a href="/mk/prozvishchy"{% if active == 'surnames' %} aria-current="page"{% endif %}>Паводле прозвішчаў</a>
+</nav>
+{% endmacro %}
+
+{% macro kin_table(kin, here, origins, scans) %}
+    {% set width = 1 + kin.columns|length + (1 if kin.scans else 0) %}
+    <div class="table-wrap" tabindex="0">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col" class="mk-person">Асоба</th>
+            {% for key, label, long in kin.columns %}<th scope="col">{{ label }}</th>{% endfor %}
+            {% if kin.scans %}<th scope="col">Сканы</th>{% endif %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for line in kin.lines %}
+          {% if line.t == 'f' %}
+          <tr class="mk-couple mk-level{{ line.level }}"{% if line.anchor %} id="{{ line.id }}"{% endif %}>
+            <th scope="rowgroup" colspan="{{ width }}">
+              <div class="mk-step">
+                {{ line.name }}{% if line.surname %} <b>{{ line.surname }}</b>{% endif %}
+                <span class="mk-id">{{ line.id }}{% if line.home != here %} · <a href="/mk/{{ line.home }}#{{ line.id }}">{{ line.village or 'вёска не пазначана' }}</a>{% endif %}</span>
+                {% set origin = origins.get(line.id) or line.origin %}
+                {% if origin %}<p class="mk-origin">{{ origin.text }} <a href="{{ origin.href }}">{{ origin.label }}</a></p>{% endif %}
+                {% if line.summary %}
+                <dl>
+                  {% for label, cell in line.summary %}
+                  <div><dt>{{ label }}:</dt> <dd>{{ value(cell) }}</dd></div>
+                  {% endfor %}
+                </dl>
+                {% endif %}
+              </div>
+            </th>
+          </tr>
+          {% else %}
+          <tr class="mk-level{{ line.level }}{% if line.get('hit') %} mk-hit{% endif %}">
+            <th scope="row" class="mk-person">
+              <div class="mk-step">
+                <span class="mk-role">{{ line.role }}</span>
+                {% for name, surname in line.names %}<b>{{ name }} {{ surname }}</b>{% endfor %}
+                {% for number in line.see %}<span class="mk-id">сям’я: <a href="#{{ number }}">{{ number }}</a></span>{% endfor %}
+              </div>
+            </th>
+            {% for key, label, long in kin.columns %}
+            <td{% if long %} class="mk-long"{% endif %}>{% for cell in line.cells.get(key, []) %}<div>{{ value(cell) }}</div>{% endfor %}</td>
+            {% endfor %}
+            {% if kin.scans %}
+            <td class="mk-scans">
+              {% for key, kind in scans.items() %}{% for cell in line.cells.get(key, []) %}
+              {% set text, href = cell.t[0] %}
+              {% if href %}<a href="{{ href }}" target="_blank" rel="noopener noreferrer">{{ kind }}</a>{% else %}<span>{{ kind }}: {{ text }}</span>{% endif %}
+              {% if cell.n is defined %}<details class="mk-note"><summary>нататка</summary>{{ cell.n }}</details>{% endif %}
+              {% endfor %}{% endfor %}
+            </td>
+            {% endif %}
+          </tr>
+          {% endif %}
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+{% endmacro %}
+
+{% macro family_table(family, scans) %}
+    {% if family.summary %}
+    <dl>
+      {% for label, cell in family.summary %}
+      <div><dt>{{ label }}:</dt> <dd>{{ value(cell) }}</dd></div>
+      {% endfor %}
+    </dl>
+    {% endif %}
+    {% if family.rows %}
+    <div class="table-wrap" tabindex="0">
+      <table>
+        <thead>
+          <tr>
+            {% for key, label, long in family.columns %}<th scope="col">{{ label }}</th>{% endfor %}
+            {% if family.scans %}<th scope="col">Сканы</th>{% endif %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in family.rows %}
+          <tr{% if family.get('marks') and family.marks[loop.index0] %} class="mk-hit"{% endif %}>
+            {% for key, label, long in family.columns %}
+            <td{% if long %} class="mk-long"{% endif %}>{% if key in row %}{{ value(row[key]) }}{% endif %}</td>
+            {% endfor %}
+            {% if family.scans %}
+            <td class="mk-scans">
+              {% for key, kind in scans.items() %}{% if key in row %}
+              {% set text, href = row[key].t[0] %}
+              {% if href %}<a href="{{ href }}" target="_blank" rel="noopener noreferrer">{{ kind }}</a>{% else %}<span>{{ kind }}: {{ text }}</span>{% endif %}
+              {% if row[key].n is defined %}<details class="mk-note"><summary>нататка</summary>{{ row[key].n }}</details>{% endif %}
+              {% endif %}{% endfor %}
+            </td>
+            {% endif %}
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
+{% endmacro %}

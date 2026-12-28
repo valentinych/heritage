@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Прозвішчы — сем’і паводле запісаў МК{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="/static/mk.css">{% endblock %}
+{% block page_class %} page-mk{% endblock %}
+{% from "mk_parts.html" import tabs %}
+{% block body %}
+<div class="mk" lang="be">
+  <h1>Сем’і паводле запісаў МК</h1>
+  {{ tabs('surnames') }}
+  <p>Прозвішчаў: {{ surnames.count }}. Націсніце на прозвішча, каб убачыць роды і сем’і, дзе яно сустракаецца:
+    у саміх сем’ях або сярод хросных і сведак. Лічба — колькасць такіх родаў і сем’яў.
+    Жаночыя формы і напісанні без польскіх літар аб’яднаны.</p>
+  <nav class="mk-letters" aria-label="Літары">
+    {% for letter, items in surnames.letters %}<a href="#l-{{ letter }}">{{ letter }}</a>{% endfor %}
+  </nav>
+  {% for letter, items in surnames.letters %}
+  <h2 id="l-{{ letter }}">{{ letter }}</h2>
+  <ul class="mk-surname-list">
+    {% for item in items %}
+    <li><a href="/mk/prozvishchy/{{ item.slug }}">{{ item.name }}</a> <span class="muted">{{ item.count }}</span>
+      {% if item.forms or item.index %}<div class="mk-names">{{ item.forms|join(' · ') }}{% if item.index %}{% if item.forms %} · {% endif %}у індэксе: {{ item.index|join(', ') }}{% endif %}</div>{% endif %}</li>
+    {% endfor %}
+  </ul>
+  {% endfor %}
+  <p><a href="#content">Наверх</a></p>
+</div>
+{% endblock %}

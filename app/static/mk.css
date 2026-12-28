@@ -99,3 +99,127 @@
 }
 .mk-names { max-width: 22rem; font-size: 0.82rem; opacity: 0.72; overflow-wrap: anywhere; }
 .mk-origin { font-size: 0.9rem; font-style: italic; }
+
+/* A kin: a ladder of generations in the first column, which stays in view while the table scrolls. */
+.mk-kin .mk-person {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--surface);
+  min-width: 12rem;
+  max-width: 17rem;
+  text-align: left;
+  vertical-align: top;
+  font-weight: 400;
+}
+
+.mk-kin .mk-person b,
+.mk-role {
+  display: block;
+}
+
+.mk-role {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.mk-kin .mk-couple th {
+  background: var(--bg);
+  text-align: left;
+  font-weight: 400;
+  font-size: 0.95rem;
+  color: var(--ink);
+}
+
+.mk-couple .mk-step {
+  position: sticky;
+  left: 10px;
+  width: max-content;
+  max-width: min(46rem, calc(100vw - 6rem));
+}
+
+.mk-couple .mk-id a {
+  color: inherit;
+}
+
+.mk-kin .mk-level1 .mk-step {
+  margin-left: 1.5rem;
+}
+
+.mk-kin .mk-level2 .mk-step {
+  margin-left: 3rem;
+}
+
+.mk-kin .mk-level3 .mk-step {
+  margin-left: 4.5rem;
+}
+
+.mk-level1 .mk-step,
+.mk-level2 .mk-step,
+.mk-level3 .mk-step {
+  border-left: 3px solid var(--accent);
+  padding-left: 8px;
+}
+
+.mk-couple:target th {
+  color: var(--accent);
+}
+
+@media (max-width: 640px) {
+  .mk-kin .mk-person {
+    min-width: 8.5rem;
+    max-width: 10rem;
+  }
+
+  .mk-kin .mk-level1 .mk-step {
+    margin-left: 0.6rem;
+  }
+
+  .mk-kin .mk-level2 .mk-step {
+    margin-left: 1.2rem;
+  }
+
+  .mk-kin .mk-level3 .mk-step {
+    margin-left: 1.8rem;
+  }
+}
+
+.mk-surname-list {
+  columns: 14rem;
+  padding: 0;
+  list-style: none;
+}
+
+.mk-surname-list li {
+  break-inside: avoid;
+  margin-bottom: 4px;
+}
+
+.mk-where {
+  font-size: 0.9rem;
+}
+
+.mk-hits {
+  margin: 0;
+  padding-left: 1.2rem;
+  font-size: 0.9rem;
+}
+
+.mk-hits .mk-role {
+  display: inline;
+}
+
+.mk-full summary {
+  cursor: pointer;
+  color: var(--accent);
+  margin-bottom: 8px;
+}
+
+.mk-family tr.mk-hit td,
+.mk-family tr.mk-hit .mk-person {
+  background: color-mix(in oklab, var(--accent) 12%, var(--surface));
+}
+
+.mk h2[id] {
+  scroll-margin-top: 12px;
+}
