@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Сем’і паводле запісаў МК{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="/static/mk.css">{% endblock %}
+{% block page_class %} page-mk{% endblock %}
+{% block body %}
+<div class="mk" lang="be">
+  <h1>Сем’і паводле запісаў МК</h1>
+  <p>Сем’і з метрычных кніг Новай Мышы, Палонкі, Сталовічаў, Даравы і Крошына, згрупаваныя паводле населеных пунктаў.
+    Сем’яў: {{ mk.families }}, населеных пунктаў: {{ mk.places|length }}. Націсніце на назву, каб адкрыць сем’і.</p>
+  <nav class="mk-letters" aria-label="Літары">
+    {% for letter, places in mk.letters %}<a href="#l-{{ letter }}">{{ letter }}</a>{% endfor %}
+    {% if mk.orphans %}<a href="/mk/bez-vioski">Вёска не пазначана ({{ mk.orphans }})</a>{% endif %}
+  </nav>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Населены пункт</th>
+          <th scope="col">Сучасная назва</th>
+          <th scope="col">Прывязка</th>
+          <th scope="col" class="num">Сем’яў</th>
+          <th scope="col">Кнігі</th>
+        </tr>
+      </thead>
+      {% for letter, places in mk.letters %}
+      <tbody>
+        <tr class="mk-letter" id="l-{{ letter }}"><th colspan="5" scope="rowgroup">{{ letter }}</th></tr>
+        {% for item in places %}
+        <tr>
+          <td><a href="/mk/{{ item.slug }}">{{ item.hist }}</a>{% if item.names %}<div class="mk-names">{{ item.names|join(' · ') }}</div>{% endif %}</td>
+          <td>{{ item.mod or '—' }}</td>
+          <td>{{ item.status }}</td>
+          <td class="num">{{ item.total }}</td>
+          <td>{% for name, count in item.books %}{{ name }}&nbsp;{{ count }}{% if not loop.last %} · {% endif %}{% endfor %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+      {% endfor %}
+    </table>
+  </div>
+  {% if mk.mentioned %}
+  <h2>Месцы, якія толькі згадваюцца ў актах</h2>
+  <p class="muted">Асобных старонак з сем’ямі ў іх няма.</p>
+  <ul class="mk-mentioned">
+    {% for item in mk.mentioned %}
+    <li>{{ item.hist }}{% if item.mod %} · {{ item.mod }}{% endif %}</li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+</div>
+{% endblock %}

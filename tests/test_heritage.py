@@ -121,7 +121,7 @@ def test_public_home_and_menu(client, monkeypatch):
     assert "ДНК Навагрудка" in page.text
     assert "Города и веси" in page.text
     for nav in _menu_navs(page.text):
-        assert re.findall(r'href="([^"]+)"', nav) == ["/mogilki", "/novogrudok", "/vesi", "/register"]
+        assert re.findall(r'href="([^"]+)"', nav) == ["/mogilki", "/novogrudok", "/mk", "/vesi", "/register"]
         for hidden in ("GedMatch", "Деревья", "Кластеры", "Связи", "Источники", "/dna", "/gedmatch", "/clusters", "/s/"):
             assert hidden not in nav
     assert 'href="/s/' not in page.text
@@ -130,7 +130,7 @@ def test_public_home_and_menu(client, monkeypatch):
     novogrudok = client.get("/novogrudok", follow_redirects=False)
     assert novogrudok.status_code == 200
     for nav in _menu_navs(novogrudok.text):
-        assert re.findall(r'href="([^"]+)"', nav) == ["/mogilki", "/novogrudok", "/vesi", "/register"]
+        assert re.findall(r'href="([^"]+)"', nav) == ["/mogilki", "/novogrudok", "/mk", "/vesi", "/register"]
         assert "GedMatch" not in nav
         assert 'href="/s/' not in nav
 

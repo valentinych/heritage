@@ -17,6 +17,7 @@ from app.deps import NotAuthenticated, load_session
 from app.routes.auth import router as auth_router
 from app.routes.datasets import router as dataset_router
 from app.routes.gedmatch import router as gedmatch_router
+from app.routes.mk import router as mk_router
 from app.routes.mogilki import router as mogilki_router
 from app.routes.novogrudok import router as novogrudok_router
 from app.routes.spaces import router as space_router
@@ -128,6 +129,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(gedmatch_router)
     app.include_router(novogrudok_router)
     app.include_router(vesi_router)
+    app.include_router(mk_router)
     app.include_router(mogilki_router)
     app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
     app.mount("/mogilki/vendor", StaticFiles(directory=str(VENDOR_DIR)), name="mogilki-vendor")

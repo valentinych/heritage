@@ -1,0 +1,101 @@
+.page.page-mk {
+  width: min(100% - 32px, 94rem);
+}
+
+.mk > * + * {
+  margin-top: 16px;
+}
+
+.mk-letters,
+.mk-surnames,
+.mk-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 14px;
+}
+
+.mk-letter th {
+  font-size: 1.1rem;
+  color: var(--ink);
+  padding-top: 20px;
+}
+
+.mk-mentioned {
+  columns: 16rem;
+}
+
+.mk-family {
+  scroll-margin-top: 12px;
+}
+
+.mk-family > * + * {
+  margin-top: 8px;
+}
+
+.mk-family h3 {
+  font-size: 1.05rem;
+  margin: 24px 0 0;
+}
+
+.mk-family:target h3 {
+  color: var(--accent);
+}
+
+.mk-id {
+  font-weight: 400;
+  font-size: 0.85rem;
+  color: var(--muted);
+  margin-left: 8px;
+}
+
+.mk-family dl {
+  margin: 8px 0 0;
+  font-size: 0.9rem;
+}
+
+.mk-family dl > div {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+}
+
+.mk-family dt {
+  flex: 0 0 auto;
+  color: var(--muted);
+}
+
+.mk-family dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.mk-family table {
+  font-size: 0.875rem;
+}
+
+.mk-family th,
+.mk-family td {
+  padding: 6px 10px;
+}
+
+.mk-family td {
+  min-width: 5rem;
+}
+
+.mk-family td.mk-long {
+  min-width: 17rem;
+}
+
+.mk-scans a,
+.mk-scans span {
+  display: block;
+}
+
+.mk-note summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.mk-names { max-width: 22rem; font-size: 0.82rem; opacity: 0.72; overflow-wrap: anywhere; }
+.mk-origin { font-size: 0.9rem; font-style: italic; }

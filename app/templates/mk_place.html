@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}{{ place.hist or 'Вёска не пазначана' }} — сем’і паводле запісаў МК{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="/static/mk.css">{% endblock %}
+{% block page_class %} page-mk{% endblock %}
+
+{% macro value(cell) -%}
+{% for text, href in cell.t %}{% if href %}<a href="{{ href }}"{% if href.startswith('http') %} target="_blank" rel="noopener noreferrer"{% endif %}>{{ text }}</a>{% else %}{{ text }}{% endif %}{% endfor %}
+{%- if cell.n is defined %}<details class="mk-note"><summary>нататка</summary>{{ cell.n }}</details>{% endif %}
+{%- endmacro %}
+
+{% block body %}
+<div class="mk" lang="be">
+  <p><a href="/mk">← Усе населеныя пункты</a></p>
+  <h1>{{ place.hist or 'Вёска не пазначана' }}{% if place.mod %} <span class="muted">· {{ place.mod }}</span>{% endif %}</h1>
+  <p class="muted">
+    {% if place.kind %}{{ place.kind }} · {% endif %}{% if place.status %}прывязка: {{ place.status|lower }} · {% endif %}сем’яў: {{ place.total }}{% if place.books %} ({% for name, count in place.books %}{{ name }} {{ count }}{% if not loop.last %}, {% endif %}{% endfor %}){% endif %}{% if place.extra %} · яшчэ з іншых раздзелаў: {{ place.extra }}{% endif %}
+  </p>
+  {% if place.note %}<p>{{ place.note }}</p>{% endif %}
+  {% if place.spellings %}<p class="wrap"><b>Напісанні ў кнігах:</b> {{ place.spellings }}</p>{% endif %}
+  {% if place.readings %}<p class="wrap"><b>Чытанні ў актах:</b> {{ place.readings }}</p>{% endif %}
+  {% if place.links %}
+  <p class="mk-links"><b>Крыніцы:</b>
+    {% for text, href in place.links %}<a href="{{ href }}" target="_blank" rel="noopener noreferrer">{{ text }}</a>{% endfor %}
+  </p>
+  {% endif %}
+  {% if place.surnames %}
+  <nav class="mk-surnames" aria-label="Прозвішчы">
+    <b>Прозвішчы:</b>
+    {% for surname, number in place.surnames %}<a href="#{{ number }}">{{ surname }}</a>{% endfor %}
+  </nav>
+  {% endif %}
+
+  {% for block in place.blocks %}
+  {% if block.title %}<h2>{{ block.title }}</h2>{% endif %}
+  {% if block.note %}<p class="muted">{{ block.note }}</p>{% endif %}
+  {% for family in block.families %}
+  <section class="mk-family"{% if family.anchor %} id="{{ family.anchor }}"{% endif %}>
+    <h3>
+      {% if family.id %}
+      {{ family.name }}{% if family.surname %} <b>{{ family.surname }}</b>{% endif %}
+      <span class="mk-id">{{ family.id }}{% if family.book %} · {{ family.book }}{% endif %}</span>
+      {% else %}
+      {{ family.title or 'Запісы без сям’і' }}
+      {% endif %}
+    </h3>
+    {% if family.origin %}
+    <p class="mk-origin">{{ family.origin.text }} <a href="{{ family.origin.href }}">{{ family.origin.label }}</a></p>
+    {% endif %}
+    {% if family.summary %}
+    <dl>
+      {% for label, cell in family.summary %}
+      <div><dt>{{ label }}:</dt> <dd>{{ value(cell) }}</dd></div>
+      {% endfor %}
+    </dl>
+    {% endif %}
+    {% if family.rows %}
+    <div class="table-wrap" tabindex="0">
+      <table>
+        <thead>
+          <tr>
+            {% for key, label, long in family.columns %}<th scope="col">{{ label }}</th>{% endfor %}
+            {% if family.scans %}<th scope="col">Сканы</th>{% endif %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in family.rows %}
+          <tr>
+            {% for key, label, long in family.columns %}
+            <td{% if long %} class="mk-long"{% endif %}>{% if key in row %}{{ value(row[key]) }}{% endif %}</td>
+            {% endfor %}
+            {% if family.scans %}
+            <td class="mk-scans">
+              {% for key, kind in scans.items() %}{% if key in row %}
+              {% set text, href = row[key].t[0] %}
+              {% if href %}<a href="{{ href }}" target="_blank" rel="noopener noreferrer">{{ kind }}</a>{% else %}<span>{{ kind }}: {{ text }}</span>{% endif %}
+              {% if row[key].n is defined %}<details class="mk-note"><summary>нататка</summary>{{ row[key].n }}</details>{% endif %}
+              {% endif %}{% endfor %}
+            </td>
+            {% endif %}
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
+  </section>
+  {% endfor %}
+  {% endfor %}
+  <p><a href="#content">Наверх</a> · <a href="/mk">Усе населеныя пункты</a></p>
+</div>
+{% endblock %}
