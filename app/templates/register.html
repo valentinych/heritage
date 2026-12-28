@@ -11,6 +11,9 @@
   <label class="field">Имя
     <input name="username" value="{{ username }}" autocomplete="username" required maxlength="64" {% if error %}aria-invalid="true" aria-describedby="register-error"{% endif %} autofocus>
   </label>
+  <label class="field">Почта
+    <input type="email" name="email" value="{{ email }}" autocomplete="email" required maxlength="255" {% if error %}aria-invalid="true" aria-describedby="register-error"{% endif %}>
+  </label>
   <label class="field">Пароль
     <input type="password" name="password" autocomplete="new-password" required minlength="8" {% if error %}aria-invalid="true" aria-describedby="register-error"{% endif %}>
   </label>

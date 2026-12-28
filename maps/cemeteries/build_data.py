@@ -136,6 +136,8 @@ def attach_indexed(payload: dict) -> None:
             text = (note + "\n" + label).strip() if note else label
             points.append([membership, cemetery["name"], round(lon, 6), round(lat, 6), text])
             continue
+        if not isinstance(hit[0], list):
+            hit[0] = [hit[0]]
         if index not in hit[0]:
             hit[0].append(index)
         note = hit[4] if len(hit) > 4 else ""
@@ -163,7 +165,7 @@ def patch_indexed() -> None:
     layers = payload["layers"]
     points = payload["points"]
     index = next(i for i, layer in enumerate(layers) if layer["id"] == "indexed")
-    count = sum(1 for row in points if index in row[0])
+    count = sum(1 for row in points if index in (row[0] if isinstance(row[0], list) else [row[0]]))
     print(f"indexed layer: {count} points, total {len(points)}")
 
 
@@ -231,7 +233,7 @@ def main() -> None:
     noted = sum(1 for row in points if len(row) > 4)
     print(f"wrote {OUT} layers={len(layers)} points={len(points)} notes={noted} skipped={skipped}")
     for index, layer in enumerate(layers):
-        count = sum(1 for row in points if index in row[0])
+        count = sum(1 for row in points if index in (row[0] if isinstance(row[0], list) else [row[0]]))
         print(f"  {count:5} {layer['name']}")
 
 

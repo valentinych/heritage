@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}{{ job.name }} — Распознать PDF{% endblock %}
+{% block page_class %} page-pdf{% endblock %}
+{% block body %}
+<h1>{{ job.name }}</h1>
+<p class="help">Слева страница PDF, справа строки этой страницы. Исправьте ячейки и сохраните таблицу.</p>
+<p class="actions">
+  <a href="/pdf">К списку</a>
+  {% if job.saved %}
+  <a class="button button-secondary" href="/pdf/{{ job.id }}/xlsx">Скачать XLSX</a>
+  {% endif %}
+</p>
+<form method="post" action="/pdf/{{ job.id }}/save" class="pdf-sheet">
+  {% for page in pages %}
+  <section class="pdf-pair">
+    <div>
+      <h2>Страница {{ page.number }}</h2>
+      {% if not job.pdf_present %}
+      <p class="flash" role="status">PDF удалён с сервера. Предпросмотр недоступен.</p>
+      {% elif page.image %}
+      <img src="/pdf/{{ job.id }}/pages/{{ page.number }}" alt="Страница {{ page.number }} PDF">
+      {% else %}
+      <p class="muted">Предпросмотр этой страницы недоступен.</p>
+      {% endif %}
+    </div>
+    <div class="table-wrap pdf-table">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Номер</th>
+            <th scope="col">Наименование</th>
+            <th scope="col">Дата с</th>
+            <th scope="col">Дата по</th>
+            <th scope="col">Листов</th>
+            <th scope="col">Примечание</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in page.rows %}
+          <tr>
+            <td>
+              <input type="hidden" name="page" value="{{ page.number }}">
+              <input name="case" value="{{ row.case }}" aria-label="Номер, страница {{ page.number }}" maxlength="500">
+            </td>
+            <td><textarea name="title" aria-label="Наименование, страница {{ page.number }}" maxlength="4000">{{ row.title }}</textarea></td>
+            <td><input name="start" value="{{ row.start }}" aria-label="Дата с, страница {{ page.number }}" maxlength="40"></td>
+            <td><input name="end" value="{{ row.end }}" aria-label="Дата по, страница {{ page.number }}" maxlength="40"></td>
+            <td><input name="quantity" value="{{ row.quantity }}" aria-label="Листов, страница {{ page.number }}" maxlength="20" inputmode="numeric"></td>
+            <td><textarea name="note" aria-label="Примечание, страница {{ page.number }}" maxlength="4000">{{ row.note }}</textarea></td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="6">На этой странице нет строк.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  {% endfor %}
+  <button class="button-primary" type="submit">Сохранить таблицу</button>
+</form>
+{% if job.saved %}
+<form method="post" action="/pdf/{{ job.id }}/delete-pdf" class="stack">
+  {% if job.pdf_present %}
+  <p class="help">Таблица сохранена. PDF можно удалить с сервера, таблица останется.</p>
+  <button class="button-danger" type="submit">Удалить PDF с сервера</button>
+  {% else %}
+  <p role="status">PDF удалён с сервера. Сохранённая таблица на месте.</p>
+  {% endif %}
+</form>
+{% endif %}
+{% endblock %}

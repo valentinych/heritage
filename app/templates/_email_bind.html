@@ -1,0 +1,17 @@
+{% if user and not user.email %}
+<div class="email-bind-layer">
+  <dialog class="email-bind" open aria-modal="true" aria-labelledby="email-bind-title">
+    {% for item in flashes %}
+    <p class="flash flash-{{ item.kind }}" {% if item.kind == 'error' %}role="alert"{% else %}role="status"{% endif %}>{{ item.message }}</p>
+    {% endfor %}
+    <form method="post" action="/account/email" class="stack">
+      <h2 id="email-bind-title">Привяжите почту</h2>
+      <p>Почта нужна, чтобы сбросить пароль, если вы его забудете.</p>
+      <label class="field">Почта
+        <input type="email" name="email" autocomplete="email" required maxlength="255" autofocus>
+      </label>
+      <button class="button-primary" type="submit">Сохранить почту</button>
+    </form>
+  </dialog>
+</div>
+{% endif %}

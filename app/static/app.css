@@ -647,6 +647,41 @@ summary {
   width: 100%;
 }
 
+.email-bind-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: oklch(0.24 0.02 70 / 0.45);
+}
+
+.email-bind {
+  position: relative;
+  inset: auto;
+  width: min(100%, 24rem);
+  margin: 0;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+}
+
+.email-bind h2 {
+  margin: 0;
+}
+
+.email-bind p {
+  margin: 0;
+}
+
+.email-bind button {
+  width: 100%;
+}
+
 .cluster-scroll {
   overflow-x: auto;
   max-width: 100%;
@@ -1015,6 +1050,36 @@ summary {
   height: 2.25rem;
 }
 
+.novogrudok-matrix td.novogrudok-band-1 {
+  background: oklch(0.5 0.18 145);
+  color: var(--accent-ink);
+}
+
+.novogrudok-matrix td.novogrudok-band-2 {
+  background: oklch(0.78 0.14 145);
+  color: var(--ink);
+}
+
+.novogrudok-matrix td.novogrudok-band-3 {
+  background: oklch(0.9 0.13 95);
+  color: var(--ink);
+}
+
+.novogrudok-matrix td.novogrudok-band-4 {
+  background: oklch(0.94 0.08 95);
+  color: var(--ink);
+}
+
+.novogrudok-matrix td.novogrudok-band-5 {
+  background: oklch(0.91 0.05 25);
+  color: var(--ink);
+}
+
+.novogrudok-matrix td.novogrudok-band-6 {
+  background: oklch(0.95 0.03 25);
+  color: var(--ink);
+}
+
 .novogrudok-matrix .ac-col > .novogrudok-col {
   display: inline-flex;
   flex-direction: column;
@@ -1027,6 +1092,40 @@ summary {
   transform: none;
   white-space: normal;
   text-overflow: clip;
+}
+
+.novogrudok-legend {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+}
+
+.novogrudok-potential-swatch {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex: none;
+  border: 1px solid var(--line);
+  background: oklch(0.48 0.16 25);
+}
+
+.novogrudok-matrix th.novogrudok-potential,
+.novogrudok-matrix thead th.novogrudok-potential {
+  background: oklch(0.48 0.16 25);
+  color: var(--accent-ink);
+}
+
+.novogrudok-matrix th.novogrudok-potential a {
+  color: var(--accent-ink);
+}
+
+.novogrudok-matrix .ac-name .gedmatch-matrix-kit {
+  display: block;
+}
+
+.novogrudok-matrix .ac-col:has(.novogrudok-kit + .novogrudok-kit) {
+  width: auto;
+  max-width: none;
 }
 
 .novogrudok-matrix .ac-col > .novogrudok-col > .novogrudok-kit {
@@ -1061,8 +1160,58 @@ summary {
   overflow-wrap: anywhere;
 }
 
-.page.page-matrix {
+.page.page-matrix,
+.page.page-pdf {
   width: calc(100% - 32px);
+}
+
+.pdf-sheet {
+  display: grid;
+  gap: 24px;
+}
+
+.pdf-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.pdf-pair img {
+  width: 100%;
+  height: auto;
+  background: var(--surface);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+}
+
+.pdf-table input,
+.pdf-table textarea {
+  width: 100%;
+  min-width: 0;
+}
+
+.pdf-table textarea {
+  min-height: 4.5rem;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+
+@media (max-width: 800px) {
+  .pdf-pair {
+    grid-template-columns: 1fr;
+  }
+}
+
+.novogrudok-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
 }
 
 .unit-switch {

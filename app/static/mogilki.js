@@ -3,7 +3,8 @@
   const status = document.getElementById("status");
   const results = document.getElementById("results");
   const names = document.getElementById("cemetery-names");
-  const LIMIT = 100;
+  const pager = document.getElementById("pager");
+  const PAGE_SIZE = 20;
   let bundle = null;
   let markers = {};
   let map = null;
@@ -31,6 +32,74 @@
     results.replaceChildren();
   }
 
+  function hidePager() {
+    if (!pager) return;
+    pager.replaceChildren();
+    pager.hidden = true;
+  }
+
+  function queryValue(name) {
+    const value = new URLSearchParams(window.location.search).get(name);
+    return value ? value.trim() : "";
+  }
+
+  function pageFromQuery() {
+    const raw = queryValue("page");
+    if (!/^\d+$/.test(raw)) return 1;
+    const page = Number(raw);
+    return page >= 1 ? page : 1;
+  }
+
+  function searchParams(page) {
+    const params = new URLSearchParams();
+    const cemetery = form.elements.cemetery.value.trim();
+    const surname = form.elements.surname.value.trim();
+    const year = form.elements.year.value.trim();
+    if (cemetery) params.set("cemetery", cemetery);
+    if (surname) params.set("surname", surname);
+    if (year) params.set("year", year);
+    if (page > 1) params.set("page", String(page));
+    return params;
+  }
+
+  function pageHref(page) {
+    const query = searchParams(page).toString();
+    return query ? "/mogilki?" + query : "/mogilki";
+  }
+
+  function writeQuery(page) {
+    const query = searchParams(page).toString();
+    const url = query ? "/mogilki?" + query : "/mogilki";
+    if (window.location.pathname + window.location.search !== url) {
+      history.replaceState(null, "", url);
+    }
+  }
+
+  function renderPager(page, pages, total) {
+    if (!pager) return;
+    pager.replaceChildren();
+    if (pages <= 1) {
+      pager.hidden = true;
+      return;
+    }
+    pager.hidden = false;
+    if (page > 1) {
+      const prev = document.createElement("a");
+      prev.href = pageHref(page - 1);
+      prev.textContent = "Папярэдняя старонка";
+      pager.append(prev);
+    }
+    const label = document.createElement("span");
+    label.textContent = "Старонка " + page + " з " + pages + ". Знойдзена: " + total + ".";
+    pager.append(label);
+    if (page < pages) {
+      const next = document.createElement("a");
+      next.href = pageHref(page + 1);
+      next.textContent = "Наступная старонка";
+      pager.append(next);
+    }
+  }
+
   function personText(row, cemetery) {
     const name = [row.s, row.g, row.p].filter(Boolean).join(" ") || "без імя";
     const dates = [];
@@ -50,6 +119,7 @@
 
   function showCemeteries() {
     clearResults();
+    hidePager();
     bundle.cemeteries.forEach(function (cemetery) {
       const item = document.createElement("li");
       const button = document.createElement("button");
@@ -60,7 +130,7 @@
         form.elements.cemetery.value = cemetery.name;
         form.elements.surname.value = "";
         form.elements.year.value = "";
-        apply();
+        apply(1);
         const marker = markers[cemetery.id];
         if (marker && cluster) {
           cluster.zoomToShowLayer(marker, function () { marker.openPopup(); });
@@ -72,9 +142,11 @@
     say("Могілак: " + bundle.cemeteries.length + ". Пахаванняў: " + bundle.burials.length + ".");
   }
 
-  function showPeople(rows) {
+  function showPeople(rows, page) {
     clearResults();
-    const shown = rows.slice(0, LIMIT);
+    const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE) || 1);
+    const current = Math.min(Math.max(page, 1), pages);
+    const shown = rows.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE);
     shown.forEach(function (row) {
       const cemetery = cemeteryById(row.c);
       const item = document.createElement("li");
@@ -90,33 +162,35 @@
       }
       results.append(item);
     });
+    writeQuery(rows.length ? current : 1);
+    renderPager(current, pages, rows.length);
     if (!rows.length) {
       say("Нічога не знойдзена.");
-      return;
-    }
-    if (rows.length > LIMIT) {
-      say("Паказана " + LIMIT + " з " + rows.length + ".");
       return;
     }
     say("Знойдзена: " + rows.length + ".");
   }
 
   function cemeteryFromQuery() {
-    const value = new URLSearchParams(window.location.search).get("cemetery");
-    return value ? value.trim() : "";
+    return queryValue("cemetery");
+  }
+
+  function fillSearchFromQuery() {
+    form.elements.cemetery.value = queryValue("cemetery");
+    form.elements.surname.value = queryValue("surname");
+    form.elements.year.value = queryValue("year");
   }
 
   function showInitial() {
-    const cemetery = cemeteryFromQuery();
-    if (!cemetery) {
+    fillSearchFromQuery();
+    if (!form.elements.cemetery.value && !form.elements.surname.value && !form.elements.year.value) {
       showCemeteries();
       return;
     }
-    form.elements.cemetery.value = cemetery;
-    apply();
+    apply(pageFromQuery());
   }
 
-  function apply() {
+  function apply(page) {
     const cemeteryQuery = fold(form.elements.cemetery.value);
     const surnameQuery = fold(form.elements.surname.value);
     const yearText = form.elements.year.value.trim();
@@ -124,12 +198,14 @@
       form.elements.year.setAttribute("aria-invalid", "true");
       say("Год патрэбны чатырма лічбамі.");
       form.elements.year.focus();
+      hidePager();
       return;
     }
     form.elements.year.removeAttribute("aria-invalid");
     const year = yearText ? Number(yearText) : null;
     if (!cemeteryQuery && !surnameQuery && year === null) {
       showCemeteries();
+      writeQuery(1);
       return;
     }
     const rows = bundle.burials.filter(function (row) {
@@ -139,7 +215,7 @@
       if (year !== null && row.by !== year && row.dy !== year) return false;
       return true;
     });
-    showPeople(rows);
+    showPeople(rows, page || 1);
   }
 
   const mapStatus = document.getElementById("map-status");
@@ -210,7 +286,9 @@
       button.textContent = "Паказаць спіс";
       button.addEventListener("click", function () {
         form.elements.cemetery.value = record.burial.name;
-        apply();
+        form.elements.surname.value = "";
+        form.elements.year.value = "";
+        apply(1);
         document.getElementById("results").focus();
       });
       node.append(button);
@@ -248,11 +326,18 @@
     reportMap();
   }
 
+  function setNames(id, on) {
+    const list = layerList.querySelector('[data-layer-names="' + id + '"]');
+    if (!list) return;
+    list.hidden = !on;
+  }
+
   function setLayer(id, on) {
     const input = layerList.querySelector('input[data-layer="' + id + '"]');
     if (input) input.checked = on;
     if (on) enabled.add(id);
     else enabled.delete(id);
+    setNames(id, on);
     applyVisibility();
   }
 
@@ -327,14 +412,21 @@
     });
     const ordered = mapData.layers.slice().sort(function (a, b) {
       const rank = function (layer) {
+        if (layer.id === "mine") return -1;
         return layer.id === "navahrudak" ? 0 : layer.id === "indexed" ? 1 : 2;
       };
       return rank(a) - rank(b);
     });
     ordered.forEach(function (layer) {
-      const count = records.filter(function (record) {
-        return record.layers.some(function (item) { return item.id === layer.id; });
-      }).length;
+      if (layer.id === "mine" && document.getElementById("my-objects")) return;
+      const named = Array.isArray(layer.names);
+      const count = named
+        ? layer.names.length
+        : records.filter(function (record) {
+          return record.layers.some(function (item) { return item.id === layer.id; });
+        }).length;
+      const block = document.createElement("div");
+      block.className = "layer-block";
       const label = document.createElement("label");
       label.className = "layer-row";
       const input = document.createElement("input");
@@ -350,22 +442,42 @@
       countNode.className = "layer-count";
       countNode.textContent = String(count);
       label.append(input, swatch, name, countNode);
-      layerList.append(label);
+      block.append(label);
+      if (named) {
+        const list = document.createElement("ul");
+        list.className = "layer-names";
+        list.dataset.layerNames = layer.id;
+        list.hidden = !enabled.has(layer.id);
+        layer.names.forEach(function (personName) {
+          const item = document.createElement("li");
+          item.textContent = personName;
+          list.append(item);
+        });
+        block.append(list);
+      }
+      layerList.append(block);
       input.addEventListener("change", function () { setLayer(layer.id, input.checked); });
     });
+    const mineToggle = layerList.querySelector('#my-objects input[data-layer="mine"]');
+    if (mineToggle) {
+      mineToggle.addEventListener("change", function () { setLayer("mine", mineToggle.checked); });
+    }
     function setAll(on) {
       mapData.layers.forEach(function (layer) {
         const input = layerList.querySelector('input[data-layer="' + layer.id + '"]');
         if (input) input.checked = on;
         if (on) enabled.add(layer.id);
         else enabled.delete(layer.id);
+        setNames(layer.id, on);
       });
       applyVisibility();
     }
     document.getElementById("show-all").addEventListener("click", function () { setAll(true); });
     document.getElementById("hide-all").addEventListener("click", function () { setAll(false); });
     applyVisibility();
-    const onlyHome = [...enabled].every(function (id) { return id === "navahrudak" || id === "indexed"; });
+    const onlyHome = [...enabled].every(function (id) {
+      return id === "navahrudak" || id === "indexed" || id === "mine";
+    });
     if (outline && enabled.has("navahrudak") && onlyHome) {
       map.fitBounds(outline.getBounds(), { padding: [24, 24] });
     }
@@ -379,11 +491,24 @@
 
   form.addEventListener("submit", function (event) {
     event.preventDefault();
-    apply();
+    apply(1);
   });
   form.addEventListener("reset", function () {
-    window.setTimeout(showCemeteries, 0);
+    window.setTimeout(function () {
+      showCemeteries();
+      writeQuery(1);
+    }, 0);
   });
+  if (pager) {
+    pager.addEventListener("click", function (event) {
+      const link = event.target.closest("a");
+      if (!link || !pager.contains(link)) return;
+      event.preventDefault();
+      const page = Number(new URL(link.href, window.location.origin).searchParams.get("page") || "1");
+      apply(page);
+      results.focus();
+    });
+  }
 
   Promise.all([
     fetch("/mogilki/data").then(function (response) {

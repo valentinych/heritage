@@ -7,6 +7,7 @@ from fastapi.templating import Jinja2Templates
 from jinja2 import StrictUndefined
 from starlette.responses import RedirectResponse
 
+from app.deps import load_session
 from app.models import LINK_CONFIRMED, LINK_PROPOSED, LINK_REJECTED
 
 TEMPLATES = Jinja2Templates(directory=str(Path(__file__).resolve().parent / "templates"))
@@ -58,6 +59,15 @@ def pop_flash(request: Request) -> list[dict[str, str]]:
 def render(request: Request, template: str, *, status_code: int = 200, **context):
     if "spaces" not in context:
         context["spaces"] = getattr(request.state, "spaces", [])
+    if "user" not in context:
+        db = request.app.state.session_factory()
+        try:
+            user, spaces = load_session(request, db)
+        finally:
+            db.close()
+        context["user"] = user
+        if not context["spaces"]:
+            context["spaces"] = spaces
     context.setdefault("user", None)
     context.setdefault("space", None)
     context.setdefault("section", "")

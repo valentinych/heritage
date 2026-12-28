@@ -90,8 +90,10 @@ def login(client: TestClient, username: str = "admin", password: str = "password
 
 
 @pytest.fixture()
-def client(tmp_path):
+def client(tmp_path, monkeypatch):
+    monkeypatch.setattr("app.routes.novogrudok.load_matrix", lambda: ([], []))
     settings = Settings(
+        mogilki_password="test-graves-password",
         secret="test-secret-value",
         data_dir=tmp_path,
         admin_user="admin",
@@ -112,6 +114,8 @@ def _menu_navs(html: str) -> list[str]:
 
 def test_public_home_and_menu(client, monkeypatch):
     monkeypatch.setattr("app.routes.novogrudok.load_column_kits", lambda: ["A1111111"])
+    monkeypatch.setattr("app.routes.novogrudok.load_potential_kits", lambda: [])
+    monkeypatch.setattr("app.routes.novogrudok.load_project_kits", lambda: [])
     page = client.get("/", follow_redirects=False)
     assert page.status_code == 200
     assert page.headers.get("location") is None
@@ -120,8 +124,9 @@ def test_public_home_and_menu(client, monkeypatch):
     assert "Могілкі" in page.text
     assert "ДНК Навагрудка" in page.text
     assert "Города и веси" in page.text
+    assert "Распознать PDF" in page.text
     for nav in _menu_navs(page.text):
-        assert re.findall(r'href="([^"]+)"', nav) == ["/mogilki", "/novogrudok", "/mk", "/vesi", "/register"]
+        assert re.findall(r'href="([^"]+)"', nav) == ["/mogilki", "/novogrudok", "/mk", "/vesi", "/pdf", "/register"]
         for hidden in ("GedMatch", "Деревья", "Кластеры", "Связи", "Источники", "/dna", "/gedmatch", "/clusters", "/s/"):
             assert hidden not in nav
     assert 'href="/s/' not in page.text
@@ -130,7 +135,7 @@ def test_public_home_and_menu(client, monkeypatch):
     novogrudok = client.get("/novogrudok", follow_redirects=False)
     assert novogrudok.status_code == 200
     for nav in _menu_navs(novogrudok.text):
-        assert re.findall(r'href="([^"]+)"', nav) == ["/mogilki", "/novogrudok", "/mk", "/vesi", "/register"]
+        assert re.findall(r'href="([^"]+)"', nav) == ["/mogilki", "/novogrudok", "/mk", "/vesi", "/pdf", "/register"]
         assert "GedMatch" not in nav
         assert 'href="/s/' not in nav
 
@@ -219,16 +224,28 @@ def test_register_then_login_and_logout(client):
     assert form.status_code == 200
     assert "Регистрация" in form.text
     assert 'action="/register"' in form.text
-    assert 'name="email"' not in form.text
+    assert 'name="email"' in form.text
     assert "script-src 'none'" in form.headers["content-security-policy"]
 
-    short = client.post("/register", data={"username": "reader", "password": "short"}, follow_redirects=False)
+    short = client.post(
+        "/register",
+        data={"username": "reader", "email": "reader@example.com", "password": "short"},
+        follow_redirects=False,
+    )
     assert short.status_code == 400
     assert "Пароль короче 8 символов." in short.text
 
-    created = client.post(
+    missing_email = client.post(
         "/register",
         data={"username": "reader", "password": "reader-pass"},
+        follow_redirects=False,
+    )
+    assert missing_email.status_code == 400
+    assert "Укажите почту" in missing_email.text
+
+    created = client.post(
+        "/register",
+        data={"username": "reader", "email": "reader@example.com", "password": "reader-pass"},
         follow_redirects=False,
     )
     assert created.status_code == 303
@@ -238,11 +255,20 @@ def test_register_then_login_and_logout(client):
 
     duplicate = client.post(
         "/register",
-        data={"username": "reader", "password": "another-pass"},
+        data={"username": "reader", "email": "other@example.com", "password": "another-pass"},
         follow_redirects=False,
     )
     assert duplicate.status_code == 400
     assert "Такое имя уже занято." in duplicate.text
+
+    client.post("/logout", follow_redirects=False)
+    duplicate_email = client.post(
+        "/register",
+        data={"username": "reader2", "email": "Reader@example.com", "password": "another-pass"},
+        follow_redirects=False,
+    )
+    assert duplicate_email.status_code == 400
+    assert "Эта почта уже привязана" in duplicate_email.text
 
     logged_out = client.post("/logout", follow_redirects=False)
     assert logged_out.status_code == 303
@@ -740,3 +766,148 @@ def test_membership_hides_spaces(client):
     sources = client.get(f"/s/{family_id}/sources")
     assert sources.status_code == 200
     assert "Фильтр ещё не задан" in sources.text
+
+
+def test_email_popup_and_password_reset(client):
+    login(client)
+    created = client.post("/admin/users", data={"username": "hvojka"}, follow_redirects=True)
+    assert "Пользователь создан." in created.text
+    client.post("/logout", follow_redirects=False)
+
+    asked = client.post("/login", data={"username": "hvojka", "password": "anything1"}, follow_redirects=False)
+    assert asked.status_code == 200
+    chosen = client.post(
+        "/login/password",
+        data={"username": "hvojka", "password": "new-password", "password_repeat": "new-password"},
+        follow_redirects=False,
+    )
+    assert chosen.status_code == 303
+    home = client.get("/")
+    assert "Привяжите почту" in home.text
+    assert 'action="/account/email"' in home.text
+    taken = client.post("/account/email", data={"email": "bad"}, follow_redirects=True)
+    assert "Укажите почту" in taken.text
+    assert "Привяжите почту" in taken.text
+    saved = client.post("/account/email", data={"email": "hvojka@example.com"}, follow_redirects=True)
+    assert "Почта сохранена." in saved.text
+    assert "Привяжите почту" not in client.get("/").text
+    client.post("/logout", follow_redirects=False)
+
+    login_page = client.get("/login")
+    assert 'href="/reset"' in login_page.text
+    reset_page = client.get("/reset")
+    assert reset_page.status_code == 200
+    assert 'action="/reset"' in reset_page.text
+    mismatch = client.post(
+        "/reset",
+        data={
+            "username": "hvojka",
+            "email": "other@example.com",
+            "password": "reset-pass",
+            "password_repeat": "reset-pass",
+        },
+        follow_redirects=False,
+    )
+    assert mismatch.status_code == 400
+    assert "Имя и почта не совпадают." in mismatch.text
+
+    reset = client.post(
+        "/reset",
+        data={
+            "username": "hvojka",
+            "email": "Hvojka@example.com",
+            "password": "reset-pass",
+            "password_repeat": "reset-pass",
+        },
+        follow_redirects=False,
+    )
+    assert reset.status_code == 303
+    assert urlparse(reset.headers["location"]).path == "/login"
+    login(client, "hvojka", "reset-pass")
+    assert client.get("/", follow_redirects=False).status_code == 200
+    client.post("/logout", follow_redirects=False)
+    old = client.post("/login", data={"username": "hvojka", "password": "new-password"}, follow_redirects=False)
+    assert old.status_code == 401
+
+
+def test_account_page_updates_profile_and_password(client):
+    anonymous = client.get("/account", follow_redirects=False)
+    assert anonymous.status_code == 303
+    assert urlparse(anonymous.headers["location"]).path == "/login"
+
+    created = client.post(
+        "/register",
+        data={"username": "reader", "email": "reader@example.com", "password": "reader-pass"},
+        follow_redirects=False,
+    )
+    assert created.status_code == 303
+    home = client.get("/")
+    assert "Мой аккаунт" in home.text
+    assert 'href="/account"' in home.text
+    assert 'href="/register"' not in home.text
+
+    page = client.get("/account")
+    assert page.status_code == 200
+    assert 'action="/account"' in page.text
+    assert 'action="/account/password"' in page.text
+    assert 'name="kit"' in page.text
+    assert "reader@example.com" in page.text
+
+    bad_kit = client.post(
+        "/account",
+        data={"username": "reader", "email": "reader@example.com", "kit": "not-a-kit"},
+        follow_redirects=False,
+    )
+    assert bad_kit.status_code == 400
+    assert "Укажите номер KIT" in bad_kit.text
+
+    saved = client.post(
+        "/account",
+        data={"username": "reader2", "email": "Reader2@example.com", "kit": "lk9797012"},
+        follow_redirects=True,
+    )
+    assert "Данные сохранены." in saved.text
+    assert "reader2" in saved.text
+    assert "reader2@example.com" in saved.text
+    assert "LK9797012" in saved.text
+
+    other = client.post(
+        "/register",
+        data={"username": "other", "email": "other@example.com", "password": "other-pass"},
+        follow_redirects=False,
+    )
+    assert other.status_code == 303
+    taken = client.post(
+        "/account",
+        data={"username": "other", "email": "other@example.com", "kit": "LK9797012"},
+        follow_redirects=False,
+    )
+    assert taken.status_code == 400
+    assert "уже привязан" in taken.text
+    client.post("/logout", follow_redirects=False)
+
+    login(client, "reader2", "reader-pass")
+    wrong = client.post(
+        "/account/password",
+        data={
+            "current_password": "wrong-pass",
+            "password": "reader-new",
+            "password_repeat": "reader-new",
+        },
+        follow_redirects=False,
+    )
+    assert wrong.status_code == 400
+    assert "Неверный текущий пароль." in wrong.text
+    changed = client.post(
+        "/account/password",
+        data={
+            "current_password": "reader-pass",
+            "password": "reader-new",
+            "password_repeat": "reader-new",
+        },
+        follow_redirects=True,
+    )
+    assert "Пароль обновлён." in changed.text
+    client.post("/logout", follow_redirects=False)
+    login(client, "reader2", "reader-new")
+    assert client.get("/account", follow_redirects=False).status_code == 200

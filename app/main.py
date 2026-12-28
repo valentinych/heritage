@@ -20,6 +20,7 @@ from app.routes.gedmatch import router as gedmatch_router
 from app.routes.mk import router as mk_router
 from app.routes.mogilki import router as mogilki_router
 from app.routes.novogrudok import router as novogrudok_router
+from app.routes.pdf_recognition import router as pdf_router
 from app.routes.spaces import router as space_router
 from app.routes.vesi import router as vesi_router
 from app.services.vesi import ensure_artifact_settlements, load_parishes, load_prikhody
@@ -49,6 +50,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             ensure_admin(db, app.state.settings)
         finally:
             db.close()
+        if settings.production:
+            from app.routes.novogrudok import start_novogrudok_cache
+
+            start_novogrudok_cache(app)
         yield
 
     app = FastAPI(title="Наследие", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
@@ -131,6 +136,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(vesi_router)
     app.include_router(mk_router)
     app.include_router(mogilki_router)
+    app.include_router(pdf_router)
     app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
     app.mount("/mogilki/vendor", StaticFiles(directory=str(VENDOR_DIR)), name="mogilki-vendor")
     return app

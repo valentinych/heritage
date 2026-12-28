@@ -102,9 +102,9 @@ def records_from_csv(path: Path, source: str, cemetery: str = "") -> list[dict]:
     with path.open(encoding="utf-8", newline="") as handle:
         for row in csv.DictReader(handle):
             cemetery_name = re.sub(r"\s+", " ", _cell(row, "Кладбище")) or fallback
-            surname = _surname(_first(row, "Фамилия RU", "Фамилия"))
-            given = _first(row, "Имя RU", "Имя")
-            patronymic = _first(row, "Отчество RU", "Отчество")
+            surname = _surname(_first(row, "Фамилия (RU)", "Фамилия RU", "Фамилия"))
+            given = _first(row, "Имя (RU)", "Имя RU", "Имя")
+            patronymic = _first(row, "Отчество (RU)", "Отчество RU", "Отчество")
             if not cemetery_name or cemetery_name.casefold() == "кладбище":
                 continue
             birth, birth_year = _date(_cell(row, "РоД"), _cell(row, "РоМ"), _cell(row, "РоГ"))

@@ -50,6 +50,22 @@
   font-variant-numeric: tabular-nums;
 }
 
+.layer-names {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0 0 0 28px;
+}
+
+.layer-names li {
+  min-height: 32px;
+  display: flex;
+  align-items: center;
+}
+
+.my-objects-add {
+  margin: 4px 0 8px 28px;
+}
+
 .swatch {
   width: 0.8rem;
   height: 0.8rem;
@@ -117,6 +133,7 @@
 .tone-4e342e { background-color: #4E342E; }
 .tone-1a237e { background-color: #1A237E; }
 .tone-0f766e { background-color: #0F766E; }
+.tone-7c3aed { background-color: #7C3AED; }
 
 .mogilki-map {
   height: min(62vh, 640px);
@@ -144,6 +161,16 @@
 .mogilki-results li {
   padding: 10px 0;
   border-bottom: 1px solid var(--line);
+}
+
+.mogilki-page .pager {
+  margin-top: 12px;
+}
+
+.mogilki-page .pager a {
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
 }
 
 .mogilki-place {

@@ -18,6 +18,8 @@ log = logging.getLogger(__name__)
 _hasher = PasswordHasher()
 _dummy_hash: str | None = None
 _USERNAME = re.compile(r"(?=.*[^\W_])[\w.-]{2,64}", flags=re.UNICODE)
+_EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+_KIT = re.compile(r"^[A-Z]{1,3}\d{4,10}$")
 
 
 def hash_password(password: str) -> str:
@@ -54,6 +56,22 @@ def validate_username(username: str) -> str | None:
 
 def unset_password_hash() -> str:
     return hash_password(secrets.token_urlsafe(32))
+
+
+def normalize_kit(value: str) -> str | None:
+    kit = value.strip().upper()
+    if not kit:
+        return ""
+    if _KIT.fullmatch(kit) is None:
+        return None
+    return kit
+
+
+def normalize_email(value: str) -> str | None:
+    email = value.strip().lower()
+    if len(email) > 255 or _EMAIL.fullmatch(email) is None:
+        return None
+    return email
 
 
 def password_error(password: str) -> str | None:

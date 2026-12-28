@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Распознать PDF — Наследие{% endblock %}
+{% block body %}
+<h1>Распознать PDF</h1>
+<p class="help">Загрузите один PDF до 50 МБ. После распознавания сверьте таблицу со страницами и сохраните её.</p>
+{% if error %}
+<p id="pdf-error" class="flash flash-error" role="alert">{{ error }}</p>
+{% endif %}
+<form method="post" action="/pdf" enctype="multipart/form-data" class="stack">
+  <label class="file-label">PDF
+    <input type="file" name="pdf" accept="application/pdf,.pdf" required {% if error %}aria-invalid="true" aria-describedby="pdf-error"{% endif %}>
+  </label>
+  <button class="button-primary" type="submit">Распознать</button>
+</form>
+<h2>Сохранённые таблицы</h2>
+{% if history %}
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th scope="col">Название</th>
+        <th scope="col">Дата</th>
+        <th scope="col">Страницы</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for item in history %}
+      <tr>
+        <td><a href="/pdf/{{ item.id }}">{{ item.name }}</a></td>
+        <td>{{ item.saved_at | rusdate }}</td>
+        <td class="num">{{ item.page_count }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<p class="muted">Сохранённых таблиц пока нет. Загрузите PDF, чтобы начать.</p>
+{% endif %}
+{% endblock %}

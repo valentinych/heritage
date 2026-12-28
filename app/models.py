@@ -37,6 +37,7 @@ class User(Base):
     must_set_password: Mapped[bool] = mapped_column(default=False)
     is_admin: Mapped[bool] = mapped_column(default=False)
     email: Mapped[str] = mapped_column(String(255), default="")
+    kit: Mapped[str] = mapped_column(String(32), default="")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 
@@ -250,6 +251,17 @@ class ArtifactSettlement(Base):
 
     artifact_id: Mapped[str] = mapped_column(String(255), primary_key=True)
     settlement_id: Mapped[str] = mapped_column(String(255))
+
+
+class UserCemetery(Base):
+    """Cemetery a signed-in user keeps on their own «Мои объекты» layer."""
+
+    __tablename__ = "user_cemeteries"
+    __table_args__ = (UniqueConstraint("user_id", "cemetery_id", name="uq_user_cemetery"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    cemetery_id: Mapped[str] = mapped_column(String(255))
 
 
 class PersonLink(Base):

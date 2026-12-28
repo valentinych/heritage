@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Мой аккаунт — Наследие{% endblock %}
+{% block body %}
+<h1>Мой аккаунт</h1>
+
+<section class="stack" aria-labelledby="profile-heading">
+  <h2 id="profile-heading">Имя, почта и KIT</h2>
+  {% if profile_error %}
+  <p id="profile-error" class="flash flash-error" role="alert">{{ profile_error }}</p>
+  {% endif %}
+  <form method="post" action="/account" class="stack">
+    <label class="field">Имя
+      <input name="username" value="{{ username }}" autocomplete="username" required maxlength="64" {% if profile_error %}aria-invalid="true" aria-describedby="profile-error"{% endif %}>
+    </label>
+    <label class="field">Почта
+      <input type="email" name="email" value="{{ email }}" autocomplete="email" required maxlength="255" {% if profile_error %}aria-invalid="true" aria-describedby="profile-error"{% endif %}>
+    </label>
+    <label class="field">Номер KIT GEDmatch
+      <input name="kit" value="{{ kit }}" autocomplete="off" maxlength="13" spellcheck="false" {% if profile_error %}aria-invalid="true" aria-describedby="profile-error"{% endif %}>
+    </label>
+    <p class="help">Номер набора с GEDmatch, например LK9797012. Можно оставить пустым.</p>
+    <button class="button-primary" type="submit">Сохранить</button>
+  </form>
+</section>
+
+<section class="stack" aria-labelledby="password-heading">
+  <h2 id="password-heading">Пароль</h2>
+  {% if password_error %}
+  <p id="password-error" class="flash flash-error" role="alert">{{ password_error }}</p>
+  {% endif %}
+  <form method="post" action="/account/password" class="stack">
+    <label class="field">Текущий пароль
+      <input type="password" name="current_password" autocomplete="current-password" required {% if password_error %}aria-invalid="true" aria-describedby="password-error"{% endif %}>
+    </label>
+    <label class="field">Новый пароль
+      <input type="password" name="password" autocomplete="new-password" required minlength="8" {% if password_error %}aria-invalid="true" aria-describedby="password-error"{% endif %}>
+    </label>
+    <label class="field">Новый пароль ещё раз
+      <input type="password" name="password_repeat" autocomplete="new-password" required minlength="8" {% if password_error %}aria-invalid="true" aria-describedby="password-error"{% endif %}>
+    </label>
+    <button class="button-primary" type="submit">Сменить пароль</button>
+  </form>
+</section>
+
+<form method="post" action="/logout">
+  <button class="button-secondary" type="submit">Выйти</button>
+</form>
+{% endblock %}

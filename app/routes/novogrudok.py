@@ -1,11 +1,17 @@
 from __future__ import annotations
 
+import json
+import logging
 import re
+import threading
+import time
+from pathlib import Path
 from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
+from fastapi.responses import HTMLResponse
 from markupsafe import Markup, escape
-from sqlalchemy import and_, or_, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.deps import can_edit_kinship, get_db, load_session
@@ -22,11 +28,31 @@ from app.services.gedmatch_predict import (
     measures_from_directed,
     store_kinship_choice,
 )
-from app.services.novogrudok import SPACE_ID, load_column_kits, saved_page_count
-from app.templating import redirect, render
+from app.services.novogrudok import (
+    SPACE_ID,
+    add_missing_matches,
+    append_potential_kits,
+    generation_band,
+    load_column_kits,
+    load_matrix,
+    load_potential_kits,
+    load_project_kits,
+    merge_kits,
+    saved_page_count,
+)
+from app.templating import TEMPLATES, pop_flash, redirect, render
 from app.util import utcnow
 
+log = logging.getLogger(__name__)
 router = APIRouter()
+
+_INPUT_TTL = 600.0
+_PAGE_CACHE_VERSION = "mine-matches-1"
+_inputs_lock = threading.Lock()
+_build_lock = threading.Lock()
+_inputs: dict[str, tuple[list[str], list, list[str]]] = {}
+_pages: dict[tuple[str, str], tuple[tuple, str]] = {}
+_contexts: dict[str, tuple[tuple, dict]] = {}
 
 
 def _mirror_one_direction(grid: dict) -> None:
@@ -45,17 +71,230 @@ def _mirror_one_direction(grid: dict) -> None:
             cell["gen"] = opposite["gen"]
             cell["cm"] = opposite["cm"]
             cell["known"] = True
+            if opposite.get("source") and opposite.get("match"):
+                cell["source"] = opposite["match"]
+                cell["match"] = opposite["source"]
+
+
+def _keep_through_sixth(grid: dict) -> None:
+    """The public matrix stops at generation 6. Closer matches are greener, 3–4 yellow, 5–6 pale red."""
+    for row in grid["rows"]:
+        for cell in row["cells"]:
+            if not cell["known"]:
+                continue
+            band = generation_band(cell["gen"])
+            if not band:
+                cell["css"] = ""
+                cell["gen"] = None
+                cell["cm"] = None
+                cell["known"] = False
+                continue
+            cell["css"] = f"{cell['css']} {band}".strip()
 
 
 def _public_match_links(grid: dict) -> None:
-    order = grid["kits"]
-    for row in grid["rows"]:
-        for other, cell in zip(order, row["cells"]):
-            if not cell["known"]:
-                continue
-            cell["href"] = (
-                f"/novogrudok/{quote(row['kit'], safe='')}/{quote(other, safe='')}"
-            )
+    for row, other_row in ((row, other) for row in grid["rows"] for other in grid["rows"]):
+        cell = row["cells"][grid["kits"].index(other_row["kit"])]
+        if not cell["known"]:
+            continue
+        if len(row["kits"]) == 1 and len(other_row["kits"]) == 1:
+            source, match = row["kit"], other_row["kit"]
+        else:
+            source = cell.get("source") or row["kit"]
+            match = cell.get("match") or other_row["kit"]
+        cell["href"] = f"/novogrudok/{quote(source, safe='')}/{quote(match, safe='')}"
+
+
+def _page_inputs(data_dir: str, *, refresh: bool = False) -> tuple[list[str], list, list[str]]:
+    with _inputs_lock:
+        hit = _inputs.get(data_dir)
+        if not refresh and hit is not None:
+            return hit
+    sheet_kits, matches = load_matrix()
+    kits = merge_kits(merge_kits(load_column_kits(), sheet_kits), load_project_kits())
+    potential = load_potential_kits()
+    with _inputs_lock:
+        _inputs[data_dir] = (kits, matches, potential)
+    return kits, matches, potential
+
+
+def _hit_stamp(db: Session) -> tuple[int, int]:
+    row = db.execute(
+        select(func.max(GedMatchHit.id), func.count()).where(GedMatchHit.space_id == SPACE_ID)
+    ).one()
+    return int(row[0] or 0), int(row[1] or 0)
+
+
+def _cache_dir(data_dir: Path) -> Path:
+    path = data_dir / "cache"
+    path.mkdir(parents=True, exist_ok=True)
+    return path
+
+
+def _render_public(context: dict) -> str:
+    payload = {
+        "user": None,
+        "spaces": [],
+        "space": None,
+        "section": "novogrudok",
+        "error": None,
+        "flashes": [],
+        **context,
+    }
+    return TEMPLATES.env.get_template("novogrudok.html").render(payload)
+
+
+def _build_pages(db: Session, data_dir: Path, *, refresh: bool = False) -> tuple[tuple, str, str]:
+    kits, matches, potential = _page_inputs(str(data_dir), refresh=refresh)
+    add_missing_matches(db, matches)
+    grid = cluster_matrix(db, SPACE_ID, kits, linked=False, cell_color="gen")
+    append_potential_kits(db, grid, potential)
+    _mirror_one_direction(grid)
+    _keep_through_sixth(grid)
+    _public_match_links(grid)
+    space = db.get(Space, SPACE_ID)
+    scheme = scheme_for_rows(
+        db,
+        SPACE_ID,
+        [row for row in grid["rows"] if not row["potential"]],
+        space.cluster_self if space is not None else "",
+        link_people=False,
+    )
+    context = {
+        "rows": grid["rows"],
+        "cluster_count": grid["cluster_count"],
+        "kit_count": grid["kit_count"],
+        "saved_count": saved_page_count(db, SPACE_ID, kits),
+        "potential_count": sum(len(row["kits"]) for row in grid["rows"] if row["potential"]),
+        "scheme": scheme,
+        "mine": False,
+        "mine_kit": "",
+        "mine_missing": False,
+    }
+    stamp = (tuple(kits), tuple(potential), *_hit_stamp(db), _PAGE_CACHE_VERSION)
+    _contexts[str(data_dir)] = (stamp, context)
+    return stamp, _render_public({**context, "show_cm": False}), _render_public({**context, "show_cm": True})
+
+
+def _write_atomic(path: Path, text: str) -> None:
+    temporary = path.with_name(path.name + ".tmp")
+    temporary.write_text(text, encoding="utf-8")
+    temporary.replace(path)
+
+
+def _store_pages(data_dir: Path, stamp: tuple, gen_html: str, cm_html: str) -> None:
+    folder = _cache_dir(data_dir)
+    _write_atomic(folder / "novogrudok-gen.html", gen_html)
+    _write_atomic(folder / "novogrudok-cm.html", cm_html)
+    _write_atomic(folder / "novogrudok.stamp", json.dumps(stamp, ensure_ascii=False))
+    key = str(data_dir)
+    _pages[(key, "gen")] = (stamp, gen_html)
+    _pages[(key, "cm")] = (stamp, cm_html)
+
+
+def _load_disk(data_dir: Path, stamp: tuple, mode: str) -> str | None:
+    folder = data_dir / "cache"
+    stamp_path = folder / "novogrudok.stamp"
+    html_path = folder / f"novogrudok-{mode}.html"
+    if not stamp_path.is_file() or not html_path.is_file():
+        return None
+    try:
+        saved = json.loads(stamp_path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError:
+        return None
+    if tuple(_plain(saved)) != stamp:
+        return None
+    return html_path.read_text(encoding="utf-8")
+
+
+def _plain(value):
+    if isinstance(value, list):
+        return tuple(_plain(item) for item in value)
+    return value
+
+
+def cached_novogrudok_html(db: Session, data_dir: Path, *, show_cm: bool, refresh: bool = False) -> str:
+    mode = "cm" if show_cm else "gen"
+    key = (str(data_dir), mode)
+    kits, matches, potential = _page_inputs(str(data_dir), refresh=refresh)
+    add_missing_matches(db, matches)
+    stamp = (tuple(kits), tuple(potential), *_hit_stamp(db), _PAGE_CACHE_VERSION)
+    cached = _pages.get(key)
+    if cached is not None and cached[0] == stamp:
+        return cached[1]
+    disk = _load_disk(data_dir, stamp, mode)
+    if disk is not None:
+        _pages[key] = (stamp, disk)
+        return disk
+    with _build_lock:
+        cached = _pages.get(key)
+        if cached is not None and cached[0] == stamp:
+            return cached[1]
+        built_stamp, gen_html, cm_html = _build_pages(db, data_dir, refresh=refresh)
+        _store_pages(data_dir, built_stamp, gen_html, cm_html)
+        return cm_html if show_cm else gen_html
+
+
+def _flash_html(flashes: list[dict[str, str]]) -> str:
+    chunks = []
+    for item in flashes:
+        role = "alert" if item["kind"] == "error" else "status"
+        chunks.append(
+            f'<p class="flash flash-{escape(item["kind"])}" role="{role}">{escape(item["message"])}</p>'
+        )
+    return "\n".join(chunks)
+
+
+def _replace_block(html: str, name: str, inner: str) -> str:
+    start = f"<!--{name}-->"
+    end = f"<!--/{name}-->"
+    left, rest = html.split(start, 1)
+    _, right = rest.split(end, 1)
+    return left + start + inner + end + right
+
+
+def personalize_novogrudok(html: str, user: User | None, flashes: list[dict[str, str]]) -> str:
+    if user is not None:
+        html = _replace_block(
+            html,
+            "account-nav",
+            '\n      <a href="/account" >Мой аккаунт</a>\n      ',
+        )
+    if flashes:
+        html = _replace_block(html, "flashes", "\n" + _flash_html(flashes) + "\n")
+    if user is not None and not (user.email or "").strip():
+        html = html.replace(
+            '<a class="skip" href="#content">',
+            '<a class="skip" href="#content" inert>',
+            1,
+        )
+        html = html.replace('<header class="topbar">', '<header class="topbar" inert>', 1)
+        html = html.replace(
+            '<main id="content" class="page page-matrix">',
+            '<main id="content" class="page page-matrix" inert>',
+            1,
+        )
+        dialog = TEMPLATES.env.get_template("_email_bind.html").render(user=user, flashes=flashes)
+        html = html.replace("<!--email-bind-->", dialog, 1)
+    return html
+
+
+def start_novogrudok_cache(app) -> None:
+    def loop() -> None:
+        refresh = False
+        while True:
+            db = app.state.session_factory()
+            try:
+                cached_novogrudok_html(db, app.state.settings.data_dir, show_cm=False, refresh=refresh)
+                cached_novogrudok_html(db, app.state.settings.data_dir, show_cm=True)
+            except Exception:
+                log.exception("Не удалось обновить кеш страницы Новогрудка")
+            finally:
+                db.close()
+            refresh = True
+            time.sleep(_INPUT_TTL)
+
+    threading.Thread(target=loop, name="novogrudok-cache", daemon=True).start()
 
 
 @router.get("/novogrudok")
@@ -64,31 +303,138 @@ def novogrudok_page(
     show: str = "",
     db: Session = Depends(get_db),
 ):
-    kits = load_column_kits()
-    grid = cluster_matrix(db, SPACE_ID, kits, linked=False, cell_color="gen")
-    _mirror_one_direction(grid)
-    _public_match_links(grid)
+    html = cached_novogrudok_html(
+        db,
+        request.app.state.settings.data_dir,
+        show_cm=show.strip().lower() == "cm",
+    )
+    user, spaces = load_session(request, db)
+    show_cm = show.strip().lower() == "cm"
+    mine = request.query_params.get("mine", "").strip() == "1"
+    kit = (user.kit or "").strip().upper() if user is not None else ""
+    if mine and kit:
+        return _mine_page(request, db, user, spaces, kit, show_cm)
+    flashes = pop_flash(request)
+    if user is not None or flashes:
+        html = personalize_novogrudok(html, user, flashes)
+    if kit:
+        html = _insert_mine_button(html, show_cm, active=False)
+    return HTMLResponse(html)
+
+
+def _matrix_href(*, show_cm: bool, mine: bool) -> str:
+    params = []
+    if show_cm:
+        params.append("show=cm")
+    if mine:
+        params.append("mine=1")
+    return "/novogrudok" + (("?" + "&".join(params)) if params else "")
+
+
+def _insert_mine_button(html: str, show_cm: bool, *, active: bool) -> str:
+    href = _matrix_href(show_cm=show_cm, mine=not active)
+    css = "button-primary is-selected" if active else "button-secondary"
+    current = ' aria-current="page"' if active else ""
+    button = (
+        f'<a class="button {css}" href="{href}"{current}>только мои совпадения</a>'
+    )
+    return html.replace("<!--mine-nav--><!--/mine-nav-->", f"<!--mine-nav-->{button}<!--/mine-nav-->", 1)
+
+
+def _page_context(db: Session, data_dir: Path) -> dict:
+    kits, matches, potential = _page_inputs(str(data_dir))
+    add_missing_matches(db, matches)
+    stamp = (tuple(kits), tuple(potential), *_hit_stamp(db), _PAGE_CACHE_VERSION)
+    cached = _contexts.get(str(data_dir))
+    if cached is not None and cached[0] == stamp:
+        return cached[1]
+    with _build_lock:
+        cached = _contexts.get(str(data_dir))
+        if cached is not None and cached[0] == stamp:
+            return cached[1]
+        built_stamp, gen_html, cm_html = _build_pages(db, data_dir)
+        _store_pages(data_dir, built_stamp, gen_html, cm_html)
+    return _contexts[str(data_dir)][1]
+
+
+def _mine_rows(rows: list[dict], kit: str) -> list[dict] | None:
+    mine_index = next((index for index, row in enumerate(rows) if kit in row["kits"]), None)
+    if mine_index is None:
+        return None
+    mine = rows[mine_index]
+    labels = {mine["cluster_label"]} if mine["cluster_label"] else set()
+    keep = []
+    for index, row in enumerate(rows):
+        if index == mine_index or (row["cluster_label"] and row["cluster_label"] in labels):
+            keep.append(index)
+        elif mine["cells"][index]["known"]:
+            keep.append(index)
+    kept = []
+    previous = None
+    for index in keep:
+        row = rows[index]
+        cells = []
+        for other in keep:
+            cells.append(dict(row["cells"][other]))
+        label = row["cluster_label"]
+        kept.append(
+            {
+                **row,
+                "cells": cells,
+                "group_start": previous is not None and label != previous,
+            }
+        )
+        previous = label
+    return kept
+
+
+def _mine_page(request: Request, db: Session, user: User, spaces, kit: str, show_cm: bool):
+    context = _page_context(db, request.app.state.settings.data_dir)
+    rows = _mine_rows(context["rows"], kit)
+    if rows is None:
+        return render(
+            request,
+            "novogrudok.html",
+            user=user,
+            spaces=spaces,
+            section="novogrudok",
+            show_cm=show_cm,
+            mine=True,
+            mine_kit=kit,
+            mine_missing=True,
+            rows=[],
+            cluster_count=0,
+            kit_count=context["kit_count"],
+            saved_count=context["saved_count"],
+            potential_count=0,
+            scheme=None,
+        )
     space = db.get(Space, SPACE_ID)
+    official = [row for row in rows if not row["potential"]]
     scheme = scheme_for_rows(
         db,
         SPACE_ID,
-        grid["rows"],
+        official,
         space.cluster_self if space is not None else "",
         link_people=False,
-    )
-    user, spaces = load_session(request, db)
+    ) if official else None
+    labels = {row["cluster_label"] for row in rows if row["cluster_label"]}
     return render(
         request,
         "novogrudok.html",
         user=user,
         spaces=spaces,
-        rows=grid["rows"],
-        cluster_count=grid["cluster_count"],
-        kit_count=grid["kit_count"],
-        saved_count=saved_page_count(db, SPACE_ID, kits),
-        show_cm=show.strip().lower() == "cm",
-        scheme=scheme,
         section="novogrudok",
+        show_cm=show_cm,
+        mine=True,
+        mine_kit=kit,
+        mine_missing=False,
+        rows=rows,
+        cluster_count=len(labels),
+        kit_count=sum(len(row["kits"]) for row in official),
+        saved_count=saved_page_count(db, SPACE_ID, [item for row in official for item in row["kits"]]),
+        potential_count=sum(len(row["kits"]) for row in rows if row["potential"]),
+        scheme=scheme,
     )
 
 

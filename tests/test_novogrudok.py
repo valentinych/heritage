@@ -10,12 +10,15 @@ from app.deps import KINSHIP_EDITOR_EMAIL
 from app.main import create_app
 from app.models import GedMatchHit, GedMatchKinship, GedMatchKit, Person, Tree, User
 from app.util import utcnow
-from app.services.gedmatch_predict import apply_manual, forecast_pair
+from app.services.gedmatch_predict import apply_manual, cluster_matrix, forecast_pair
 from tests.test_heritage import find_space_id, find_user_id, login
 
 
 @pytest.fixture()
-def client(tmp_path):
+def client(tmp_path, monkeypatch):
+    monkeypatch.setattr("app.routes.novogrudok.load_matrix", lambda: ([], []))
+    monkeypatch.setattr("app.routes.novogrudok.load_potential_kits", lambda: [])
+    monkeypatch.setattr("app.routes.novogrudok.load_project_kits", lambda: [])
     settings = Settings(
         secret="test-secret-value",
         data_dir=tmp_path,
@@ -87,6 +90,7 @@ def test_novogrudok_toggle_shows_gen_or_cm(client, monkeypatch):
     assert page.text.count("3.2") == 2
     assert "180.5" not in page.text
     assert page.text.count("gedmatch-gen-4") == 2
+    assert page.text.count("novogrudok-band-3") == 2
     assert "gedmatch-matrix-self" in page.text
     assert "C3333333" in page.text
     assert "hidden@example.com" not in page.text
@@ -150,15 +154,18 @@ def _visible(html: str) -> str:
 
 
 def _matrix_cells(html: str) -> dict[tuple[str, str], str]:
-    columns = re.findall(r'<a class="novogrudok-kit" href="[^"]*">([^<]+)</a>', html)
+    header = html.split("<thead>", 1)[1].split("</thead>", 1)[0]
+    columns = []
+    for chunk in re.findall(r'<th class="ac-col[^"]*"[^>]*>(.*?)</th>', header, re.S):
+        kits = re.findall(r'class="novogrudok-kit"[^>]*>([^<]+)</a>', chunk)
+        assert kits
+        columns.append(kits[0])
     body = html.split("<tbody>", 1)[1].split("</tbody>", 1)[0]
     cells: dict[tuple[str, str], str] = {}
-    for chunk in body.split('<a class="gedmatch-matrix-kit"')[1:]:
-        found = re.match(r' href="[^"]*">([^<]+)</a>', chunk)
-        assert found
-        kit = found.group(1)
-        rest = chunk.split("</a>", 1)[1]
-        row_html = rest.split("</tr>", 1)[0]
+    for row_html in re.findall(r"<tr\b[^>]*>(.*?)</tr>", body, re.S):
+        kits = re.findall(r'class="gedmatch-matrix-kit"[^>]*>([^<]+)</a>', row_html)
+        assert kits
+        kit = kits[0]
         tds = re.findall(r"<td\b([^>]*)>(.*?)</td>", row_html, re.S)
         assert len(tds) == len(columns)
         for column, (attrs, inner) in zip(columns, tds):
@@ -817,3 +824,260 @@ def test_linked_person_sex_is_not_copied_onto_the_kit(client):
     assert "Ivan" not in page.text
     assert _kit_sex(client, column) == ""
     assert _kit_sex(client, row) == ""
+
+
+def test_matrix_sheet_keeps_matches_through_generation_six():
+    from app.services.novogrudok import generation_band, parse_matrix
+
+    text = (
+        ",Тест,AA111111,BB222222,CC333333\n"
+        'Ann,AA111111,,"1,2 (84,2 сМ)","6,4 (8,9 cM)"\n'
+        ',FY1111111,"5,5 (16,8 сМ)",-,-\n'
+        ',SD3333333,"24,4 cM","7,1 (8 сМ)","6 (12 сМ)"\n'
+    )
+    kits, matches = parse_matrix(text)
+    assert kits == ["AA111111", "BB222222", "CC333333", "FY1111111", "SD3333333"]
+    stored = {(source, match): (generation, shared) for source, match, generation, shared in matches}
+    assert stored[("AA111111", "BB222222")] == (1.2, 84.2)
+    assert ("AA111111", "CC333333") not in stored
+    assert stored[("FY1111111", "AA111111")] == (5.5, 16.8)
+    assert stored[("SD3333333", "CC333333")] == (6.0, 12.0)
+    assert ("SD3333333", "AA111111") not in stored
+    assert ("SD3333333", "BB222222") not in stored
+    assert generation_band(1.0) == "novogrudok-band-1"
+    assert generation_band(2.4) == "novogrudok-band-2"
+    assert generation_band(3.2) == "novogrudok-band-3"
+    assert generation_band(4.9) == "novogrudok-band-4"
+    assert generation_band(5.5) == "novogrudok-band-5"
+    assert generation_band(6.0) == "novogrudok-band-6"
+    assert generation_band(6.1) == ""
+
+
+def test_novogrudok_adds_sheet_kits_and_skips_matches_past_six(client, monkeypatch):
+    login(client)
+    created = client.post("/admin/spaces", data={"name": "Публичная матрица", "add_self": "on"}, follow_redirects=True)
+    assert find_space_id(created.text, "Публичная матрица") == 1
+    client.post("/logout", follow_redirects=False)
+    monkeypatch.setattr("app.routes.novogrudok.load_column_kits", lambda: ["AA111111"])
+    monkeypatch.setattr(
+        "app.routes.novogrudok.load_matrix",
+        lambda: (
+            ["FY1111111", "BB222222", "AA111111"],
+            [
+                ("FY1111111", "AA111111", 5.5, 16.8),
+                ("BB222222", "AA111111", 6.4, 8.9),
+            ],
+        ),
+    )
+    page = client.get("/novogrudok", follow_redirects=False)
+    assert page.status_code == 200
+    assert "FY1111111" in page.text
+    assert page.text.count("5.5") == 2
+    assert "6.4" not in page.text
+    assert page.text.count("novogrudok-band-5") == 2
+    again = client.get("/novogrudok", follow_redirects=False)
+    assert again.text.count("5.5") == 2
+
+
+def test_potential_kits_are_marked_and_keep_saved_matches(client, monkeypatch):
+    monkeypatch.setattr("app.routes.novogrudok.load_column_kits", lambda: ["A1111111", "BX7602122"])
+    monkeypatch.setattr(
+        "app.routes.novogrudok.load_potential_kits",
+        lambda: ["YA5555555", "A1111111", "QW2222222"],
+    )
+    login(client)
+    created = client.post("/admin/spaces", data={"name": "Публичная матрица", "add_self": "on"}, follow_redirects=True)
+    assert find_space_id(created.text, "Публичная матрица") == 1
+    client.post("/logout", follow_redirects=False)
+    _add_hit(client, 1, "A1111111", "YA5555555", 180.5, gen=2.4)
+    _add_hit(client, 1, "YA5555555", "QW2222222", 40.0, gen=7.1)
+    page = client.get("/novogrudok", follow_redirects=False)
+    assert page.status_code == 200
+    assert "Исследовано 1/2 наборов" in page.text
+    assert "2 кластеров, 2 наборов" in page.text
+    assert "Красным отмечены 2 наборов" in page.text
+    assert "не добавлены в новогрудский список" in page.text
+    assert "потенциальные носители новогрудского ДНК" in page.text
+    columns = re.findall(
+        r'<th class="([^"]*)"[^>]*scope="col"><span class="novogrudok-col"><a class="novogrudok-kit"[^>]*>([^<]+)</a>',
+        page.text,
+    )
+    rows = re.findall(
+        r'<th class="([^"]*)"[^>]*scope="row"><a class="gedmatch-matrix-kit"[^>]*>([^<]+)</a>',
+        page.text,
+    )
+    column_kits = [kit for _css, kit in columns]
+    assert set(column_kits[:2]) == {"A1111111", "BX7602122"}
+    assert column_kits[2:] == ["YA5555555", "QW2222222"]
+    marked_columns = {kit for css, kit in columns if "novogrudok-potential" in css}
+    marked_rows = {kit for css, kit in rows if "novogrudok-potential" in css}
+    assert marked_columns == {"YA5555555", "QW2222222"}
+    assert marked_rows == {"YA5555555", "QW2222222"}
+    assert page.text.count("2.4") == 2
+    assert 'href="/novogrudok/A1111111/YA5555555"' in page.text
+    assert 'href="/novogrudok/YA5555555/A1111111"' in page.text
+    assert "7.1" not in page.text
+    assert page.text.count(">A1111111</a>") == 2
+
+
+def test_novogrudok_page_reuses_cached_html(client, monkeypatch):
+    monkeypatch.setattr("app.routes.novogrudok.load_column_kits", lambda: ["A1111111", "BX7602122"])
+    calls = {"n": 0}
+
+    def counted(*args, **kwargs):
+        calls["n"] += 1
+        return cluster_matrix(*args, **kwargs)
+
+    monkeypatch.setattr("app.routes.novogrudok.cluster_matrix", counted)
+    first = client.get("/novogrudok", follow_redirects=False)
+    second = client.get("/novogrudok", follow_redirects=False)
+    assert first.status_code == 200
+    assert second.text == first.text
+    assert calls["n"] == 1
+    assert 'href="/register"' in second.text
+
+    login(client)
+    logged = client.get("/novogrudok", follow_redirects=False)
+    assert logged.status_code == 200
+    assert calls["n"] == 1
+    assert "Мой аккаунт" in logged.text
+    assert 'href="/register"' not in logged.text
+    assert "Привяжите почту" in logged.text
+    assert 'href="#content" inert' in logged.text
+    shown = client.get("/novogrudok?show=cm", follow_redirects=False)
+    assert shown.status_code == 200
+    assert calls["n"] == 1
+    assert "aria-current=\"page\"" in shown.text
+
+
+def _set_kit(client, username: str, kit: str) -> None:
+    db = client.app.state.session_factory()
+    account = db.scalar(select(User).where(User.username == username))
+    account.kit = kit
+    account.email = account.email or f"{username}@example.com"
+    db.commit()
+    db.close()
+
+
+def test_mine_matches_button_and_filter(client, monkeypatch):
+    monkeypatch.setattr(
+        "app.routes.novogrudok.load_column_kits",
+        lambda: ["A1111111", "B2222222", "D4444444", "C3333333"],
+    )
+    guest = client.get("/novogrudok", follow_redirects=False)
+    assert "только мои совпадения" not in guest.text
+
+    login(client)
+    created = client.post("/admin/spaces", data={"name": "Мои", "add_self": "on"}, follow_redirects=True)
+    assert find_space_id(created.text, "Мои") == 1
+    without_kit = client.get("/novogrudok", follow_redirects=False)
+    assert "только мои совпадения" not in without_kit.text
+
+    _set_kit(client, "admin", "A1111111")
+    _add_hit(client, 1, "A1111111", "B2222222", 120.0, 2.0)
+    _add_hit(client, 1, "B2222222", "A1111111", 120.0, 2.0)
+    _add_hit(client, 1, "B2222222", "D4444444", 90.0, 2.5)
+    _add_hit(client, 1, "D4444444", "B2222222", 90.0, 2.5)
+    _add_hit(client, 1, "B2222222", "C3333333", 20.0, 4.0)
+    shown = client.get("/novogrudok", follow_redirects=False)
+    assert "только мои совпадения" in shown.text
+    assert 'href="/novogrudok?mine=1"' in shown.text
+
+    mine = client.get("/novogrudok?mine=1", follow_redirects=False)
+    assert mine.status_code == 200
+    assert "Показаны кластеры набора A1111111 и совпадения между всеми, кто здесь есть." in mine.text
+    columns, rows = _matrix_headers(mine.text)
+    listed = {kit for _css, kits in columns for kit in kits}
+    assert listed == {"A1111111", "B2222222", "D4444444"}
+    assert "C3333333" not in mine.text
+    cells = _matrix_cells(mine.text)
+    assert ">2</a>" in cells[("A1111111", "B2222222")]
+    assert ">2</a>" in cells[("B2222222", "A1111111")]
+    assert ">2.5</a>" in cells[("B2222222", "D4444444")]
+    assert ">2.5</a>" in cells[("D4444444", "B2222222")]
+    assert 'href="/novogrudok?show=cm&amp;mine=1"' in mine.text
+
+    cm = client.get("/novogrudok?show=cm&mine=1", follow_redirects=False)
+    assert ">120</a>" in _matrix_cells(cm.text)[("A1111111", "B2222222")]
+
+
+def _matrix_headers(html: str) -> tuple[list[tuple[str, list[str]]], list[tuple[str, str, list[str]]]]:
+    header = html.split("<thead>", 1)[1].split("</thead>", 1)[0]
+    columns = []
+    for css, chunk in re.findall(r'<th class="(ac-col[^"]*)"[^>]*>(.*?)</th>', header, re.S):
+        kits = re.findall(r'class="novogrudok-kit"[^>]*>([^<]+)</a>', chunk)
+        columns.append((css, kits))
+    body = html.split("<tbody>", 1)[1].split("</tbody>", 1)[0]
+    rows = []
+    for row_html in re.findall(r"<tr\b[^>]*>(.*?)</tr>", body, re.S):
+        label = re.search(r'<th class="ac-label[^"]*"[^>]*>([^<]*)</th>', row_html)
+        name = re.search(r'<th class="(ac-name[^"]*)"', row_html)
+        kits = re.findall(r'class="gedmatch-matrix-kit"[^>]*>([^<]+)</a>', row_html)
+        rows.append((label.group(1) if label else "", name.group(1) if name else "", kits))
+    return columns, rows
+
+
+def test_project_kits_are_listed_without_the_potential_mark(client, monkeypatch):
+    monkeypatch.setattr("app.routes.novogrudok.load_column_kits", lambda: ["A1111111"])
+    monkeypatch.setattr("app.routes.novogrudok.load_project_kits", lambda: ["A1111111", "UK4444444"])
+    monkeypatch.setattr("app.routes.novogrudok.load_potential_kits", lambda: ["UK4444444", "YA5555555"])
+    page = client.get("/novogrudok", follow_redirects=False)
+    assert page.status_code == 200
+    assert "2 наборов" in page.text
+    columns, rows = _matrix_headers(page.text)
+    marked = {kit for css, kits in columns if "novogrudok-potential" in css for kit in kits}
+    listed = {kit for _css, kits in columns for kit in kits}
+    assert listed == {"A1111111", "UK4444444", "YA5555555"}
+    assert marked == {"YA5555555"}
+    assert "Красным отмечены 1 наборов" in page.text
+
+
+def test_strong_cluster_kits_are_placed_and_repeat_uploads_share_a_cell(client, monkeypatch):
+    monkeypatch.setattr(
+        "app.routes.novogrudok.load_column_kits",
+        lambda: ["A1111111", "B2222222", "C3333333", "D4444444"],
+    )
+    monkeypatch.setattr(
+        "app.routes.novogrudok.load_potential_kits",
+        lambda: ["P1111111", "Q2222222", "R3333333", "S4444444"],
+    )
+    login(client)
+    created = client.post("/admin/spaces", data={"name": "Кластеры", "add_self": "on"}, follow_redirects=True)
+    assert find_space_id(created.text, "Кластеры") == 1
+    client.post("/logout", follow_redirects=False)
+    _add_hit(client, 1, "A1111111", "B2222222", 120.0, 2.0)
+    _add_hit(client, 1, "B2222222", "A1111111", 120.0, 2.0)
+    _add_hit(client, 1, "P1111111", "A1111111", 90.0, 2.4)
+    _add_hit(client, 1, "P1111111", "B2222222", 80.0, 2.6)
+    _add_hit(client, 1, "Q2222222", "A1111111", 90.0, 2.4)
+    _add_hit(client, 1, "R3333333", "C3333333", 3572.0, 0.0)
+    _add_hit(client, 1, "S4444444", "D4444444", 3500.0, 1.0)
+    _add_hit(client, 1, "A1111111", "D4444444", 3570.0, 0.0)
+    _add_hit(client, 1, "R3333333", "B2222222", 140.0, 3.1)
+
+    page = client.get("/novogrudok", follow_redirects=False)
+    assert page.status_code == 200
+    columns, rows = _matrix_headers(page.text)
+    column_kits = [kits for _css, kits in columns]
+    row_kits = [kits for _label, _css, kits in rows]
+    assert ["A1111111", "D4444444"] in column_kits
+    assert ["C3333333", "R3333333"] in column_kits
+    assert ["A1111111", "D4444444"] in row_kits
+    assert ["S4444444"] in column_kits
+    assert ["D4444444"] not in column_kits
+    assert column_kits.index(["P1111111"]) < column_kits.index(["Q2222222"])
+    placed = next(item for item in rows if item[2] == ["P1111111"])
+    leftover = next(item for item in rows if item[2] == ["Q2222222"])
+    cluster = next(item for item in rows if item[2] == ["A1111111", "D4444444"])
+    assert placed[0] == cluster[0]
+    assert placed[0] != ""
+    assert "novogrudok-potential" in placed[1]
+    assert leftover[0] == ""
+    assert "novogrudok-potential" in leftover[1]
+    assert "novogrudok-potential" not in cluster[1]
+    assert page.text.count(">R3333333</a>") == 2
+    assert page.text.count(">S4444444</a>") == 2
+    cells = _matrix_cells(page.text)
+    assert ">2.4</a>" in cells[("P1111111", "A1111111")]
+    assert ">3.1</a>" in cells[("C3333333", "B2222222")]
+    assert 'href="/novogrudok/R3333333/B2222222"' in cells[("C3333333", "B2222222")]

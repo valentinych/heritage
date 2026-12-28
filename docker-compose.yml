@@ -26,9 +26,13 @@ services:
       - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
       - ./deploy/caddy-entrypoint.sh:/entrypoint.sh:ro
       - heritage-certs:/certs
+      - heritage-caddy-data:/data
+      - heritage-caddy-config:/config
     entrypoint: ["/bin/sh", "/entrypoint.sh"]
     restart: unless-stopped
 
 volumes:
   heritage-data:
   heritage-certs:
+  heritage-caddy-data:
+  heritage-caddy-config:

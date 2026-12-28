@@ -8,6 +8,8 @@ from sqlalchemy.orm import Session
 from app.auth import (
     LoginGuard,
     hash_password,
+    normalize_email,
+    normalize_kit,
     password_error,
     unset_password_hash,
     validate_username,
@@ -20,6 +22,11 @@ from app.util import utcnow
 
 _USERNAME_ERROR = "Имя может содержать буквы, цифры, точку, _ и -. Длина от 2 до 64."
 _DUPLICATE_USERNAME = "Такое имя уже занято."
+_EMAIL_ERROR = "Укажите почту вида name@example.com."
+_DUPLICATE_EMAIL = "Эта почта уже привязана к другой учётной записи."
+_RESET_MISMATCH = "Имя и почта не совпадают."
+_KIT_ERROR = "Укажите номер KIT вида LK9797012."
+_DUPLICATE_KIT = "Этот номер KIT уже привязан к другой учётной записи."
 
 router = APIRouter()
 
@@ -116,10 +123,18 @@ def choose_password(
     return redirect(request, "/")
 
 
+def _email_taken(db: Session, email: str, skip_user_id: int | None = None) -> bool:
+    query = select(User.id).where(User.email == email)
+    if skip_user_id is not None:
+        query = query.where(User.id != skip_user_id)
+    return db.scalar(query) is not None
+
+
 def _register_page(
     request: Request,
     *,
     username: str = "",
+    email: str = "",
     error: str | None = None,
     status_code: int = 200,
 ):
@@ -130,6 +145,7 @@ def _register_page(
         user=None,
         section="register",
         username=username,
+        email=email,
         error=error,
     )
 
@@ -138,7 +154,7 @@ def _register_page(
 def register_form(request: Request, db: Session = Depends(get_db)):
     user, _spaces = load_session(request, db)
     if user is not None:
-        return redirect(request, "/")
+        return redirect(request, "/account")
     return _register_page(request)
 
 
@@ -146,19 +162,32 @@ def register_form(request: Request, db: Session = Depends(get_db)):
 def register_submit(
     request: Request,
     username: str = Form(""),
+    email: str = Form(""),
     password: str = Form(""),
     db: Session = Depends(get_db),
 ):
     clean = validate_username(username)
+    clean_email = normalize_email(email)
     error = None if clean is None else password_error(password)
     if clean is None:
         error = _USERNAME_ERROR
+    elif clean_email is None:
+        error = _EMAIL_ERROR
     elif error is None and db.scalar(select(User.id).where(User.username == clean)):
         error = _DUPLICATE_USERNAME
+    elif error is None and _email_taken(db, clean_email):
+        error = _DUPLICATE_EMAIL
     if error:
-        return _register_page(request, username=username.strip(), error=error, status_code=400)
+        return _register_page(
+            request,
+            username=username.strip(),
+            email=email.strip(),
+            error=error,
+            status_code=400,
+        )
     account = User(
         username=clean,
+        email=clean_email,
         password_hash=hash_password(password),
         must_set_password=False,
         is_admin=False,
@@ -169,10 +198,240 @@ def register_submit(
         db.commit()
     except IntegrityError:
         db.rollback()
-        return _register_page(request, username=clean or "", error=_DUPLICATE_USERNAME, status_code=400)
+        return _register_page(
+            request,
+            username=clean or "",
+            email=clean_email or "",
+            error=_DUPLICATE_USERNAME,
+            status_code=400,
+        )
     request.session.clear()
     request.session["user_id"] = account.id
     return redirect(request, "/")
+
+
+def _kit_taken(db: Session, kit: str, skip_user_id: int | None = None) -> bool:
+    if not kit:
+        return False
+    query = select(User.id).where(User.kit == kit)
+    if skip_user_id is not None:
+        query = query.where(User.id != skip_user_id)
+    return db.scalar(query) is not None
+
+
+def _account_page(
+    request: Request,
+    user: User,
+    *,
+    username: str | None = None,
+    email: str | None = None,
+    kit: str | None = None,
+    profile_error: str | None = None,
+    password_error: str | None = None,
+    status_code: int = 200,
+):
+    return render(
+        request,
+        "account.html",
+        status_code=status_code,
+        user=user,
+        section="account",
+        username=user.username if username is None else username,
+        email=user.email if email is None else email,
+        kit=user.kit if kit is None else kit,
+        profile_error=profile_error,
+        password_error=password_error,
+    )
+
+
+@router.get("/account")
+def account_form(request: Request, db: Session = Depends(get_db)):
+    user, _spaces = load_session(request, db)
+    if user is None:
+        return redirect(request, "/login")
+    return _account_page(request, user)
+
+
+@router.post("/account")
+def account_save(
+    request: Request,
+    username: str = Form(""),
+    email: str = Form(""),
+    kit: str = Form(""),
+    db: Session = Depends(get_db),
+):
+    user, _spaces = load_session(request, db)
+    if user is None:
+        return redirect(request, "/login")
+    clean = validate_username(username)
+    clean_email = normalize_email(email)
+    clean_kit = normalize_kit(kit)
+    error = None
+    if clean is None:
+        error = _USERNAME_ERROR
+    elif clean_email is None:
+        error = _EMAIL_ERROR
+    elif clean_kit is None:
+        error = _KIT_ERROR
+    elif db.scalar(select(User.id).where(User.username == clean, User.id != user.id)):
+        error = _DUPLICATE_USERNAME
+    elif _email_taken(db, clean_email, user.id):
+        error = _DUPLICATE_EMAIL
+    elif _kit_taken(db, clean_kit, user.id):
+        error = _DUPLICATE_KIT
+    if error:
+        return _account_page(
+            request,
+            user,
+            username=username.strip(),
+            email=email.strip(),
+            kit=kit.strip(),
+            profile_error=error,
+            status_code=400,
+        )
+    user.username = clean
+    user.email = clean_email
+    user.kit = clean_kit
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        return _account_page(
+            request,
+            user,
+            username=clean,
+            email=clean_email,
+            kit=clean_kit,
+            profile_error=_DUPLICATE_USERNAME,
+            status_code=400,
+        )
+    return redirect(request, "/account", "Данные сохранены.")
+
+
+@router.post("/account/password")
+def account_password(
+    request: Request,
+    current_password: str = Form(""),
+    password: str = Form(""),
+    password_repeat: str = Form(""),
+    db: Session = Depends(get_db),
+):
+    user, _spaces = load_session(request, db)
+    if user is None:
+        return redirect(request, "/login")
+    if not verify_login(user, current_password):
+        return _account_page(
+            request,
+            user,
+            password_error="Неверный текущий пароль.",
+            status_code=400,
+        )
+    error = password_error(password)
+    if error is None and password != password_repeat:
+        error = "Пароли не совпадают."
+    if error:
+        return _account_page(request, user, password_error=error, status_code=400)
+    user.password_hash = hash_password(password)
+    user.must_set_password = False
+    db.commit()
+    return redirect(request, "/account", "Пароль обновлён.")
+
+
+@router.post("/account/email")
+def bind_email(
+    request: Request,
+    email: str = Form(""),
+    db: Session = Depends(get_db),
+):
+    user, _spaces = load_session(request, db)
+    if user is None:
+        return redirect(request, "/login")
+    if (user.email or "").strip():
+        return redirect(request, "/")
+    clean_email = normalize_email(email)
+    if clean_email is None:
+        return redirect(request, "/", "Укажите почту вида name@example.com.", "error")
+    if _email_taken(db, clean_email, user.id):
+        return redirect(request, "/", "Эта почта уже привязана к другой учётной записи.", "error")
+    user.email = clean_email
+    db.commit()
+    return redirect(request, "/", "Почта сохранена.")
+
+
+def _reset_page(
+    request: Request,
+    *,
+    username: str = "",
+    email: str = "",
+    error: str | None = None,
+    status_code: int = 200,
+):
+    return render(
+        request,
+        "reset.html",
+        status_code=status_code,
+        user=None,
+        username=username,
+        email=email,
+        error=error,
+    )
+
+
+@router.get("/reset")
+def reset_form(request: Request, db: Session = Depends(get_db)):
+    user, _spaces = load_session(request, db)
+    if user is not None:
+        return redirect(request, "/")
+    return _reset_page(request)
+
+
+@router.post("/reset")
+def reset_submit(
+    request: Request,
+    username: str = Form(""),
+    email: str = Form(""),
+    password: str = Form(""),
+    password_repeat: str = Form(""),
+    db: Session = Depends(get_db),
+):
+    guard: LoginGuard = request.app.state.login_guard
+    key = "reset:" + _client_key(request)
+    if guard.too_many(key):
+        return _reset_page(
+            request,
+            username=username.strip(),
+            email=email.strip(),
+            error="Слишком много попыток. Подождите и попробуйте снова.",
+            status_code=429,
+        )
+    clean_email = normalize_email(email)
+    user = db.scalar(select(User).where(User.username == username.strip()))
+    stored = (user.email or "").strip().lower() if user is not None else ""
+    if user is None or not stored or clean_email is None or stored != clean_email:
+        guard.record_failure(key)
+        return _reset_page(
+            request,
+            username=username.strip(),
+            email=email.strip(),
+            error=_RESET_MISMATCH,
+            status_code=400,
+        )
+    error = password_error(password)
+    if error is None and password != password_repeat:
+        error = "Пароли не совпадают."
+    if error:
+        return _reset_page(
+            request,
+            username=user.username,
+            email=clean_email,
+            error=error,
+            status_code=400,
+        )
+    user.password_hash = hash_password(password)
+    user.must_set_password = False
+    db.commit()
+    guard.clear(key)
+    return redirect(request, "/login", "Пароль обновлён. Войдите с новым паролем.")
 
 
 @router.post("/logout")

@@ -59,6 +59,9 @@ def create_tables(engine: Engine) -> None:
         users = conn.exec_driver_sql("PRAGMA table_info(users)").fetchall()
         if users and not any(row[1] == "email" for row in users):
             conn.exec_driver_sql("ALTER TABLE users ADD COLUMN email VARCHAR(255) NOT NULL DEFAULT ''")
+        users = conn.exec_driver_sql("PRAGMA table_info(users)").fetchall()
+        if users and not any(row[1] == "kit" for row in users):
+            conn.exec_driver_sql("ALTER TABLE users ADD COLUMN kit VARCHAR(32) NOT NULL DEFAULT ''")
         if users:
             conn.exec_driver_sql(
                 "UPDATE users SET email = ? WHERE username = ? AND email = ''",

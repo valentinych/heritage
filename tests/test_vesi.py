@@ -118,7 +118,7 @@ def test_vesi_is_public_and_lists_surnames(client):
     labels = {artifact["label"] for item in settlements for artifact in item["artifacts"]}
     assert labels == {"Свободный доступ", "Нет информации"}
     indexed = [artifact for item in settlements for artifact in item["artifacts"] if artifact["indexed"]]
-    assert len(indexed) == 23
+    assert len(indexed) == 43
     assert all(artifact["label"] == "Свободный доступ" and artifact["emoji"] == "✅" for artifact in indexed)
     lookalike_settlement = next(
         item for item in settlements if any(artifact["name"] == "Новосады полевое" for artifact in item["artifacts"])
@@ -276,7 +276,7 @@ def test_ruslan_can_bind_an_unbound_artifact(client):
     settlement_id = artifact["suggestions"][0]["id"]
     registered = client.post(
         "/register",
-        data={"username": "ruslan", "password": "password123"},
+        data={"username": "ruslan", "email": "ruslan-bind@example.com", "password": "password123"},
         follow_redirects=False,
     )
     assert registered.status_code == 303
