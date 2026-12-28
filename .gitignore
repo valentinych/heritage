@@ -5,3 +5,6 @@ data/
 .env
 *.pyc
 .DS_Store
+app/novogrudok_potential_kits.txt
+app/novogrudok_project_kits.txt
+docs/*.local.md
