@@ -107,7 +107,7 @@ def client(tmp_path, monkeypatch):
 
 
 def _menu_navs(html: str) -> list[str]:
-    navs = re.findall(r'<nav class="nav" aria-label="Разделы">.*?</nav>', html, re.S)
+    navs = re.findall(r'<nav class="nav" aria-label="Раздзелы">.*?</nav>', html, re.S)
     assert navs, html
     return navs
 
@@ -120,14 +120,14 @@ def test_public_home_and_menu(client, monkeypatch):
     assert page.status_code == 200
     assert page.headers.get("location") is None
     assert 'action="/login"' not in page.text
-    assert "Войти" not in page.text
+    assert "Увайсці" not in page.text
     assert "Могілкі" in page.text
     assert "ДНК Навагрудка" in page.text
-    assert "Города и веси" in page.text
-    assert "Распознать PDF" in page.text
+    assert "Гарады і вёскі" in page.text
+    assert "Распазнаць PDF" in page.text
     for nav in _menu_navs(page.text):
         assert re.findall(r'href="([^"]+)"', nav) == ["/mogilki", "/novogrudok", "/mk", "/vesi", "/pdf", "/register"]
-        for hidden in ("GedMatch", "Деревья", "Кластеры", "Связи", "Источники", "/dna", "/gedmatch", "/clusters", "/s/"):
+        for hidden in ("GedMatch", "Дрэвы", "Кластары", "Сувязі", "Крыніцы", "/dna", "/gedmatch", "/clusters", "/s/"):
             assert hidden not in nav
     assert 'href="/s/' not in page.text
     assert "/gedmatch" not in page.text
@@ -138,6 +138,10 @@ def test_public_home_and_menu(client, monkeypatch):
         assert re.findall(r'href="([^"]+)"', nav) == ["/mogilki", "/novogrudok", "/mk", "/vesi", "/pdf", "/register"]
         assert "GedMatch" not in nav
         assert 'href="/s/' not in nav
+
+    for nav in _menu_navs(client.get("/mogilki").text):
+        assert re.findall(r'href="([^"]+)"', nav) == ["/mogilki", "/novogrudok", "/mk", "/vesi", "/pdf", "/register"]
+        assert re.findall(r'href="([^"]+)"[^>]*aria-current="page"', nav) == ["/mogilki"]
 
     locked = client.get("/s/1/gedmatch", follow_redirects=False)
     assert locked.status_code == 303
@@ -179,21 +183,21 @@ def test_table_readers_and_mapping(tmp_path):
     assert rows[0]["Имя"] == "Анна"
     assert rows[0]["Год"] == "1900"
 
-    with pytest.raises(ValueError, match="один раз"):
+    with pytest.raises(ValueError, match="адзін раз"):
         parse_mapping(_Form({"name": "Имя", "birth_year": "Имя"}), LINK_FIELDS, ["Имя", "Год"])
-    with pytest.raises(ValueError, match="Имя"):
+    with pytest.raises(ValueError, match="Імя"):
         parse_mapping(_Form({"name": "", "birth_year": "Год"}), LINK_FIELDS, ["Имя", "Год"])
 
 
 def test_first_login_sets_password(client):
     login(client)
     created = client.post("/admin/users", data={"username": "hvojka"}, follow_redirects=True)
-    assert "Пользователь создан." in created.text
+    assert "Карыстальнік створаны." in created.text
     client.post("/logout", follow_redirects=False)
 
     asked = client.post("/login", data={"username": "hvojka", "password": "anything1"}, follow_redirects=False)
     assert asked.status_code == 200
-    assert "Пароль ещё раз" in asked.text
+    assert "Пароль яшчэ раз" in asked.text
 
     mismatch = client.post(
         "/login/password",
@@ -201,7 +205,7 @@ def test_first_login_sets_password(client):
         follow_redirects=False,
     )
     assert mismatch.status_code == 400
-    assert "Пароли не совпадают." in mismatch.text
+    assert "Паролі не супадаюць." in mismatch.text
 
     chosen = client.post(
         "/login/password",
@@ -218,11 +222,11 @@ def test_register_then_login_and_logout(client):
     assert 'href="/register"' in client.get("/").text
     login_page = client.get("/login")
     assert 'href="/register"' in login_page.text
-    assert 'href="/register"' not in client.get("/mogilki").text
+    assert 'href="/register"' in client.get("/mogilki").text
 
     form = client.get("/register")
     assert form.status_code == 200
-    assert "Регистрация" in form.text
+    assert "Рэгістрацыя" in form.text
     assert 'action="/register"' in form.text
     assert 'name="email"' in form.text
     assert "script-src 'none'" in form.headers["content-security-policy"]
@@ -233,7 +237,7 @@ def test_register_then_login_and_logout(client):
         follow_redirects=False,
     )
     assert short.status_code == 400
-    assert "Пароль короче 8 символов." in short.text
+    assert "Пароль карацейшы за 8 знакаў." in short.text
 
     missing_email = client.post(
         "/register",
@@ -241,7 +245,7 @@ def test_register_then_login_and_logout(client):
         follow_redirects=False,
     )
     assert missing_email.status_code == 400
-    assert "Укажите почту" in missing_email.text
+    assert "Пазначце пошту" in missing_email.text
 
     created = client.post(
         "/register",
@@ -259,7 +263,7 @@ def test_register_then_login_and_logout(client):
         follow_redirects=False,
     )
     assert duplicate.status_code == 400
-    assert "Такое имя уже занято." in duplicate.text
+    assert "Такое імя ўжо занята." in duplicate.text
 
     client.post("/logout", follow_redirects=False)
     duplicate_email = client.post(
@@ -268,7 +272,7 @@ def test_register_then_login_and_logout(client):
         follow_redirects=False,
     )
     assert duplicate_email.status_code == 400
-    assert "Эта почта уже привязана" in duplicate_email.text
+    assert "Гэта пошта ўжо прывязана" in duplicate_email.text
 
     logged_out = client.post("/logout", follow_redirects=False)
     assert logged_out.status_code == 303
@@ -279,10 +283,10 @@ def test_register_then_login_and_logout(client):
 
     bad = client.post("/login", data={"username": "reader", "password": "wrong-pass"}, follow_redirects=False)
     assert bad.status_code == 401
-    assert "Неверное имя или пароль." in bad.text
+    assert "Няправільнае імя або пароль." in bad.text
     missing = client.post("/login", data={"username": "no-such-reader", "password": "wrong-pass"}, follow_redirects=False)
     assert missing.status_code == 401
-    assert "Неверное имя или пароль." in missing.text
+    assert "Няправільнае імя або пароль." in missing.text
 
     login(client, "reader", "reader-pass")
     assert client.get("/", follow_redirects=False).status_code == 200
@@ -292,15 +296,15 @@ def test_register_then_login_and_logout(client):
 def test_login_logout_and_rate_limit(client):
     page = client.get("/login")
     assert page.status_code == 200
-    assert "Войти" in page.text
+    assert "Увайсці" in page.text
     bad = client.post("/login", data={"username": "admin", "password": "wrong-pass"}, follow_redirects=False)
     assert bad.status_code == 401
-    assert "Неверное имя или пароль." in bad.text
+    assert "Няправільнае імя або пароль." in bad.text
 
     login(client)
     admin = client.get("/admin")
     assert admin.status_code == 200
-    assert "Создать пространство" in admin.text
+    assert "Стварыць прастору" in admin.text
 
     client.app.state.login_guard.limit = 2
     client.post("/logout", follow_redirects=False)
@@ -308,7 +312,7 @@ def test_login_logout_and_rate_limit(client):
     assert client.post("/login", data={"username": "admin", "password": "bad-password-2"}, follow_redirects=False).status_code == 401
     blocked = client.post("/login", data={"username": "admin", "password": "bad-password-3"}, follow_redirects=False)
     assert blocked.status_code == 429
-    assert "Слишком много попыток" in blocked.text
+    assert "Занадта шмат спроб" in blocked.text
 
 
 def test_tree_card_search_and_delete(client):
@@ -324,18 +328,18 @@ def test_tree_card_search_and_delete(client):
     tree_path = location_path(uploaded)
     tree_page = client.get(tree_path)
     assert "Иван Иванов" in tree_page.text
-    assert "Дерево загружено." in tree_page.text
+    assert "Дрэва загружана." in tree_page.text
 
     found = client.get(f"{tree_path}?q=петр")
     person_id = int(re.search(r'href="/s/\d+/people/(\d+)" aria-label="Пётр Иванов', found.text).group(1))
     card = client.get(f"/s/{space_id}/people/{person_id}")
     assert "Иван Иванов" in card.text
     assert "Мария Петрова" in card.text
-    assert "мужчина" in card.text
+    assert "мужчына" in card.text
 
     ivan_id = int(re.search(r'href="/s/\d+/people/(\d+)" aria-label="Иван Иванов', tree_page.text).group(1))
     ivan = client.get(f"/s/{space_id}/people/{ivan_id}")
-    assert "В файле нет родителей." in ivan.text
+    assert "У файле няма бацькоў." in ivan.text
     assert "Мария Петрова" in ivan.text
     assert "Пётр Иванов" in ivan.text
 
@@ -352,7 +356,7 @@ def test_tree_card_search_and_delete(client):
     assert "GEDCOM" in rejected.text
 
     removed = client.post(f"{tree_path}/delete", follow_redirects=True)
-    assert "Пока нет деревьев" in removed.text
+    assert "Пакуль няма дрэў" in removed.text
     assert client.get(f"/s/{space_id}/people/{person_id}").status_code == 404
 
 
@@ -606,12 +610,12 @@ def test_cluster_branches_follow_matrix_rules():
     }
     branches = build_branches(groups, built)
     medium = [branch for branch in branches if branch["kind"] == "branch"]
-    assert [column["lines"][0][2] for column in medium[0]["columns"]] == ["Кластер 4", "Кластер 9", "Кластер 11"]
-    assert medium[0]["lines"][0][2] == "Ветвь A"
-    assert medium[1]["columns"][0]["lines"][0][2] == "Кластер 14"
-    assert [column["lines"][0][2] for column in medium[2]["columns"]] == ["под предком пары", "не под предком пары"]
+    assert [column["lines"][0][2] for column in medium[0]["columns"]] == ["Кластар 4", "Кластар 9", "Кластар 11"]
+    assert medium[0]["lines"][0][2] == "Галіна A"
+    assert medium[1]["columns"][0]["lines"][0][2] == "Кластар 14"
+    assert [column["lines"][0][2] for column in medium[2]["columns"]] == ["пад продкам пары", "не пад продкам пары"]
     twigs = [branch for branch in branches if branch["kind"] == "twig"]
-    assert any(branch["columns"][0]["lines"][0][2] == "Кластер 1" for branch in twigs)
+    assert any(branch["columns"][0]["lines"][0][2] == "Кластар 1" for branch in twigs)
 
 
 def test_matches_and_clusters(client):
@@ -631,7 +635,7 @@ def test_matches_and_clusters(client):
     )
     assert "Анна" in saved.text
     assert "55.5" in saved.text
-    assert "Максимум общего cM: 55.5" in saved.text
+    assert "Максімум агульнага cM: 55.5" in saved.text
 
     clustered = client.post(
         f"/s/{space_id}/clusters",
@@ -643,8 +647,8 @@ def test_matches_and_clusters(client):
         data={"cluster": "Кластер", "name": "Имя", "shared_cm": "cM"},
         follow_redirects=True,
     )
-    assert "Кластер 1" in page.text
-    assert "Кластер 2" in page.text
+    assert "Кластар 1" in page.text
+    assert "Кластар 2" in page.text
     assert "Вера" in page.text
     assert "40 cM" in page.text
     assert 'class="tree-bus"' in page.text
@@ -675,9 +679,9 @@ def test_links_confirm_and_reject(client):
         data={"name": "Имя", "birth_year": "Год"},
         follow_redirects=True,
     )
-    assert "Новые пары — 1" in mapped.text
-    assert "Мария Петрова, 1902 — один человек" in mapped.text
-    assert "Найти совпадения" in mapped.text
+    assert "Новыя пары — 1" in mapped.text
+    assert "Мария Петрова, 1902 — адзін чалавек" in mapped.text
+    assert "Знайсці супадзенні" in mapped.text
 
     link_id = int(re.search(r"/links/(\d+)/status", mapped.text).group(1))
     confirmed = client.post(
@@ -685,7 +689,7 @@ def test_links_confirm_and_reject(client):
         data={"status": "confirmed", "back": "proposed"},
         follow_redirects=True,
     )
-    assert "Связь подтверждена." in confirmed.text
+    assert "Сувязь пацверджана." in confirmed.text
     confirmed_page = client.get(f"/s/{space_id}/links?status=confirmed")
     assert "Пётр Иванов" in confirmed_page.text
     assert "Петр Иванов" in confirmed_page.text
@@ -705,7 +709,7 @@ def test_links_confirm_and_reject(client):
     rejected = client.get(f"/s/{space_id}/links?status=rejected")
     assert f"/links/{link_id}/status" not in proposed.text
     assert f"/links/{link_id}/status" in rejected.text
-    assert "отклонено" in rejected.text
+    assert "адхілена" in rejected.text
 
 
 def test_membership_hides_spaces(client):
@@ -715,13 +719,13 @@ def test_membership_hides_spaces(client):
         data={"username": "anna", "password": "password123"},
         follow_redirects=True,
     )
-    assert "Пользователь создан." in admin_page.text
+    assert "Карыстальнік створаны." in admin_page.text
     anna_id = find_user_id(admin_page.text, "anna")
     admin_id = find_user_id(admin_page.text, "admin")
 
     denied = client.post(f"/admin/users/{admin_id}/delete", follow_redirects=False)
     assert denied.status_code == 400
-    assert "Нельзя удалить свою" in denied.text
+    assert "Нельга выдаліць свой" in denied.text
 
     opened = client.post("/admin/spaces", data={"name": "Семья", "add_self": "on"}, follow_redirects=True)
     family_id = find_space_id(opened.text, "Семья")
@@ -755,7 +759,7 @@ def test_membership_hides_spaces(client):
         data={"password": "another-password"},
         follow_redirects=True,
     )
-    assert "Пароль обновлён." in changed.text
+    assert "Пароль абноўлены." in changed.text
     client.post("/logout", follow_redirects=False)
     login(client, "anna", "another-password")
     assert client.get(f"/s/{family_id}/trees").status_code == 200
@@ -765,13 +769,13 @@ def test_membership_hides_spaces(client):
     assert b"INDI" in client.get(f"/s/{family_id}/files/trees/{tree_id}").content
     sources = client.get(f"/s/{family_id}/sources")
     assert sources.status_code == 200
-    assert "Фильтр ещё не задан" in sources.text
+    assert "Фільтр яшчэ не зададзены" in sources.text
 
 
 def test_email_popup_and_password_reset(client):
     login(client)
     created = client.post("/admin/users", data={"username": "hvojka"}, follow_redirects=True)
-    assert "Пользователь создан." in created.text
+    assert "Карыстальнік створаны." in created.text
     client.post("/logout", follow_redirects=False)
 
     asked = client.post("/login", data={"username": "hvojka", "password": "anything1"}, follow_redirects=False)
@@ -783,14 +787,14 @@ def test_email_popup_and_password_reset(client):
     )
     assert chosen.status_code == 303
     home = client.get("/")
-    assert "Привяжите почту" in home.text
+    assert "Прывяжыце пошту" in home.text
     assert 'action="/account/email"' in home.text
     taken = client.post("/account/email", data={"email": "bad"}, follow_redirects=True)
-    assert "Укажите почту" in taken.text
-    assert "Привяжите почту" in taken.text
+    assert "Пазначце пошту" in taken.text
+    assert "Прывяжыце пошту" in taken.text
     saved = client.post("/account/email", data={"email": "hvojka@example.com"}, follow_redirects=True)
-    assert "Почта сохранена." in saved.text
-    assert "Привяжите почту" not in client.get("/").text
+    assert "Пошта захавана." in saved.text
+    assert "Прывяжыце пошту" not in client.get("/").text
     client.post("/logout", follow_redirects=False)
 
     login_page = client.get("/login")
@@ -809,7 +813,7 @@ def test_email_popup_and_password_reset(client):
         follow_redirects=False,
     )
     assert mismatch.status_code == 400
-    assert "Имя и почта не совпадают." in mismatch.text
+    assert "Імя і пошта не супадаюць." in mismatch.text
 
     reset = client.post(
         "/reset",
@@ -842,7 +846,7 @@ def test_account_page_updates_profile_and_password(client):
     )
     assert created.status_code == 303
     home = client.get("/")
-    assert "Мой аккаунт" in home.text
+    assert "Мой акаўнт" in home.text
     assert 'href="/account"' in home.text
     assert 'href="/register"' not in home.text
 
@@ -859,14 +863,14 @@ def test_account_page_updates_profile_and_password(client):
         follow_redirects=False,
     )
     assert bad_kit.status_code == 400
-    assert "Укажите номер KIT" in bad_kit.text
+    assert "Пазначце нумар KIT" in bad_kit.text
 
     saved = client.post(
         "/account",
         data={"username": "reader2", "email": "Reader2@example.com", "kit": "lk9797012"},
         follow_redirects=True,
     )
-    assert "Данные сохранены." in saved.text
+    assert "Звесткі захаваны." in saved.text
     assert "reader2" in saved.text
     assert "reader2@example.com" in saved.text
     assert "LK9797012" in saved.text
@@ -883,7 +887,7 @@ def test_account_page_updates_profile_and_password(client):
         follow_redirects=False,
     )
     assert taken.status_code == 400
-    assert "уже привязан" in taken.text
+    assert "ужо прывязан" in taken.text
     client.post("/logout", follow_redirects=False)
 
     login(client, "reader2", "reader-pass")
@@ -897,7 +901,7 @@ def test_account_page_updates_profile_and_password(client):
         follow_redirects=False,
     )
     assert wrong.status_code == 400
-    assert "Неверный текущий пароль." in wrong.text
+    assert "Няправільны бягучы пароль." in wrong.text
     changed = client.post(
         "/account/password",
         data={
@@ -907,7 +911,7 @@ def test_account_page_updates_profile_and_password(client):
         },
         follow_redirects=True,
     )
-    assert "Пароль обновлён." in changed.text
+    assert "Пароль абноўлены." in changed.text
     client.post("/logout", follow_redirects=False)
     login(client, "reader2", "reader-new")
     assert client.get("/account", follow_redirects=False).status_code == 200

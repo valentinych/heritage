@@ -1,7 +1,7 @@
 {% extends "base.html" %}
-{% block title %}Пространства — Наследие{% endblock %}
+{% block title %}Прасторы — Спадчына{% endblock %}
 {% block body %}
-<h1>Пространства</h1>
+<h1>Прасторы</h1>
 {% if spaces %}
 <ul class="stats">
   {% for item in spaces %}
@@ -9,9 +9,9 @@
   {% endfor %}
 </ul>
 {% elif user.is_admin %}
-<p>Пространств пока нет.</p>
-<a class="button button-primary" href="/admin">Создать пространство</a>
+<p>Прастор пакуль няма.</p>
+<a class="button button-primary" href="/admin">Стварыць прастору</a>
 {% else %}
-<p>Вас ещё не добавили ни в одно пространство. Попросите администратора открыть доступ.</p>
+<p>Вас яшчэ не дадалі ні ў адну прастору. Папрасіце адміністратара адкрыць доступ.</p>
 {% endif %}
 {% endblock %}

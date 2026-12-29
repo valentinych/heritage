@@ -47,7 +47,7 @@ log = logging.getLogger(__name__)
 router = APIRouter()
 
 _INPUT_TTL = 600.0
-_PAGE_CACHE_VERSION = "mine-matches-1"
+_PAGE_CACHE_VERSION = "be-1"
 _inputs_lock = threading.Lock()
 _build_lock = threading.Lock()
 _inputs: dict[str, tuple[list[str], list, list[str]]] = {}
@@ -258,7 +258,7 @@ def personalize_novogrudok(html: str, user: User | None, flashes: list[dict[str,
         html = _replace_block(
             html,
             "account-nav",
-            '\n      <a href="/account" >Мой аккаунт</a>\n      ',
+            '\n      <a href="/account" >Мой акаўнт</a>\n      ',
         )
     if flashes:
         html = _replace_block(html, "flashes", "\n" + _flash_html(flashes) + "\n")
@@ -336,7 +336,7 @@ def _insert_mine_button(html: str, show_cm: bool, *, active: bool) -> str:
     css = "button-primary is-selected" if active else "button-secondary"
     current = ' aria-current="page"' if active else ""
     button = (
-        f'<a class="button {css}" href="{href}"{current}>только мои совпадения</a>'
+        f'<a class="button {css}" href="{href}"{current}>толькі мае супадзенні</a>'
     )
     return html.replace("<!--mine-nav--><!--/mine-nav-->", f"<!--mine-nav-->{button}<!--/mine-nav-->", 1)
 
@@ -598,7 +598,7 @@ def _editor(user: User | None) -> bool:
     return user is not None and can_edit_kinship(user)
 
 
-_NOT_COMPARED = "Эти наборы не сравнивались, прогноз родства не строится."
+_NOT_COMPARED = "Гэтыя наборы не параўноўваліся, прагноз сваяцтва не будуецца."
 
 
 def _empty_match(source: str, match: str) -> dict:
@@ -618,7 +618,7 @@ def _empty_match(source: str, match: str) -> dict:
 
 def _require_editor(user: User | None) -> None:
     if not _editor(user):
-        raise HTTPException(status_code=403, detail="Недостаточно прав.")
+        raise HTTPException(status_code=403, detail="Недастаткова правоў.")
 
 
 @router.get("/novogrudok/{source_kit}/{match_kit}")
@@ -631,7 +631,7 @@ def novogrudok_pair(
     source = _clean_kit(source_kit)
     other = _clean_kit(match_kit)
     if not source or not other or source == other:
-        raise HTTPException(status_code=404, detail="Совпадение не найдено.")
+        raise HTTPException(status_code=404, detail="Супадзенне не знойдзена.")
     match = cluster_match(db, SPACE_ID, source, other) or cluster_match(db, SPACE_ID, other, source)
     user, spaces = load_session(request, db)
     if match is None:
@@ -678,10 +678,10 @@ def save_novogrudok_kinship(
     match = _clean_kit(match_kit)
     back = _pair_url(source, match)
     if not source or not match or source == match or not _known_pair(db, source, match):
-        return redirect(request, "/novogrudok", "Укажите два разных набора из совпадений.", "error")
+        return redirect(request, "/novogrudok", "Пазначце два розныя наборы з супадзенняў.", "error")
     stored_choice = store_kinship_choice(relation, source, match)
     if stored_choice is None:
-        return redirect(request, back, "Неизвестная связь.", "error")
+        return redirect(request, back, "Невядомая сувязь.", "error")
     stored, parent_kit = stored_choice
     low, high = _pair_kits(source, match)
     row = _find_kinship(db, source, match)
@@ -699,7 +699,7 @@ def save_novogrudok_kinship(
         row.relation = stored
         row.parent_kit = parent_kit
     db.commit()
-    return redirect(request, back, "Связь сохранена.")
+    return redirect(request, back, "Сувязь захавана.")
 
 
 @router.post("/novogrudok/kinship/delete")
@@ -715,10 +715,10 @@ def delete_novogrudok_kinship(
     match = _clean_kit(match_kit)
     row = _find_kinship(db, source, match) if source and match else None
     if row is None:
-        return redirect(request, _pair_url(source, match), "Такой связи нет.", "error")
+        return redirect(request, _pair_url(source, match), "Такой сувязі няма.", "error")
     db.delete(row)
     db.commit()
     target = _pair_url(source, match)
     if cluster_match(db, SPACE_ID, source, match) is None:
         target = "/novogrudok"
-    return redirect(request, target, "Связь удалена.")
+    return redirect(request, target, "Сувязь выдалена.")

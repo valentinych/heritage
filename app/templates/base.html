@@ -1,32 +1,19 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="be">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
-  <title>{% block title %}Наследие{% endblock %}</title>
+  <title>{% block title %}Спадчына{% endblock %}</title>
   {% block extra_head %}{% endblock %}
   <link rel="stylesheet" href="/static/app.css">
 </head>
 <body{% block body_attrs %}{% endblock %}>
-  <a class="skip" href="#content"{% if user and not user.email %} inert{% endif %}>К содержанию</a>
+  <a class="skip" href="#content"{% if user and not user.email %} inert{% endif %}>Да зместу</a>
   {% block header %}
   <header class="topbar"{% if user and not user.email %} inert{% endif %}>
-    <a class="brand" href="/">Наследие</a>
-    <nav class="nav" aria-label="Разделы">
-      <a href="/mogilki" {% if section == 'mogilki' %}aria-current="page"{% endif %}>Могілкі</a>
-      <a href="/novogrudok" {% if section == 'novogrudok' %}aria-current="page"{% endif %}>ДНК Навагрудка</a>
-      <a href="/mk" lang="be" {% if section == 'mk' %}aria-current="page"{% endif %}>Сем’і паводле запісаў МК</a>
-      <a href="/vesi" {% if section == 'vesi' %}aria-current="page"{% endif %}>Города и веси</a>
-      <a href="/pdf" {% if section == 'pdf' %}aria-current="page"{% endif %}>Распознать PDF</a>
-      <!--account-nav-->
-      {% if user %}
-      <a href="/account" {% if section == 'account' %}aria-current="page"{% endif %}>Мой аккаунт</a>
-      {% else %}
-      <a href="/register" {% if section == 'register' %}aria-current="page"{% endif %}>Регистрация</a>
-      {% endif %}
-      <!--/account-nav-->
-    </nav>
+    <a class="brand" href="/">Спадчына</a>
+    {% include "partials/nav.html" %}
   </header>
   {% endblock %}
   <main id="content" class="page{% block page_class %}{% endblock %}"{% if user and not user.email %} inert{% endif %}>

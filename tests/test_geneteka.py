@@ -94,7 +94,7 @@ def test_html_fixture_follows_pages_and_keeps_columns():
     assert calls == ["page1.html", "page2.html"]
     assert loaded.parish == "Połonka"
     assert loaded.counts() == {"рождение": 3, "брак": 2, "смерть": 0}
-    assert "Индекса смертей на странице нет." in loaded.warnings
+    assert "Індэкса смерцей на старонцы няма." in loaded.warnings
 
     births = [row for row in loaded.rows if row["Событие"] == "рождение"]
     adam = next(row for row in births if row["Акт"] == "1")
@@ -239,7 +239,7 @@ def test_datatables_pages_are_followed(monkeypatch):
     assert loaded.parish == "Połonka"
     assert loaded.counts()["рождение"] == 3
     assert loaded.counts()["брак"] == 0
-    assert "Индекса смертей на странице нет." in loaded.warnings
+    assert "Індэкса смерцей на старонцы няма." in loaded.warnings
     assert sum(row["Акт"] == "1" for row in loaded.rows) == 1
 
 
@@ -260,7 +260,7 @@ def test_upload_posts_after_login():
             if url.endswith("/login"):
                 assert data["password"] == "secret"
                 return Response(303)
-            return Response(200, {"message": "Приход Połonka. Рождения — 1, браки — 0, смерти — 0."})
+            return Response(200, {"message": "Прыход Połonka. Рождения — 1, браки — 0, смерти — 0."})
 
     message = upload_rows(
         "https://62.238.112.84",
@@ -310,7 +310,7 @@ def test_geneteka_form_and_upload_replace_same_parish(client, monkeypatch):
         "parish": "Połonka",
         "w": "22br",
         "anchor": "13826",
-        "warnings": ["Индекса смертей на странице нет."],
+        "warnings": ["Індэкса смерцей на старонцы няма."],
         "rows": [
             _row(),
             _row(
@@ -326,10 +326,10 @@ def test_geneteka_form_and_upload_replace_same_parish(client, monkeypatch):
     }
     saved = client.post(f"/s/{space}/links/geneteka", json=payload)
     assert saved.status_code == 200
-    assert "Приход Połonka" in saved.json()["message"]
-    assert "Рождения — 1" in saved.json()["message"]
-    assert "браки — 1" in saved.json()["message"]
-    assert "Индекса смертей на странице нет." in saved.json()["message"]
+    assert "Прыход Połonka" in saved.json()["message"]
+    assert "Нараджэнні — 1" in saved.json()["message"]
+    assert "шлюбы — 1" in saved.json()["message"]
+    assert "Індэкса смерцей на старонцы няма." in saved.json()["message"]
 
     links = client.get(f"/s/{space}/links")
     assert links.text.count("Geneteka Połonka 22br-13826.csv") == 1
@@ -351,10 +351,10 @@ def test_geneteka_form_and_upload_replace_same_parish(client, monkeypatch):
         json={"parish": "Połonka", "w": "22br", "anchor": "13826", "rows": [_row(Акт="9", Имя="Ewa", Фамилия="Las")]},
     )
     assert again.status_code == 200
-    assert "Рождения — 1" in again.json()["message"]
+    assert "Нараджэнні — 1" in again.json()["message"]
     replaced = client.get(f"/s/{space}/links")
     assert replaced.text.count("Geneteka Połonka 22br-13826.csv") == 1
-    assert "1 строк" in replaced.text
+    assert "Радкоў: 1" in replaced.text
 
 
 def test_form_uses_server_fetch(client, monkeypatch):
@@ -377,6 +377,6 @@ def test_form_uses_server_fetch(client, monkeypatch):
         data={"url": LIVE_URL},
         follow_redirects=True,
     )
-    assert "Приход Połonka" in response.text
-    assert "Рождения — 1" in response.text
+    assert "Прыход Połonka" in response.text
+    assert "Нараджэнні — 1" in response.text
     assert "Geneteka Połonka 22br-13826.csv" in response.text

@@ -125,7 +125,7 @@ def layout_gedmatch_clusters(
     if buckets["pat"] and father is not None:
         sections.append(
             _headed(
-                "По отцу" if by_id[father].get("sex") == "M" else "По родителю",
+                "Па бацьку" if by_id[father].get("sex") == "M" else "Па аднаму з бацькоў",
                 father,
                 _pack(buckets["pat"], lambda cluster: side_anchor(cluster, paternal, father), father, depths),
                 connect=True,
@@ -136,7 +136,7 @@ def layout_gedmatch_clusters(
     if buckets["mat"] and mother is not None:
         sections.append(
             _headed(
-                "По матери" if by_id[mother].get("sex") == "F" else "По родителю",
+                "Па маці" if by_id[mother].get("sex") == "F" else "Па аднаму з бацькоў",
                 mother,
                 _pack(buckets["mat"], lambda cluster: side_anchor(cluster, maternal, mother), mother, depths),
                 connect=True,
@@ -150,7 +150,7 @@ def layout_gedmatch_clusters(
     if buckets["unlinked"]:
         sections.append(
             {
-                "header": {"title": "Без дерева", "person_id": None, "kind": "twig"},
+                "header": {"title": "Без дрэва", "person_id": None, "kind": "twig"},
                 "connect": False,
                 "groups": [_group(None, buckets["unlinked"], edge=False, card=False)],
             }
@@ -601,11 +601,11 @@ def _visible_name(name: str) -> str:
 
 
 def _root_lines(root_name: str) -> list[tuple]:
-    lines = [("tree-strong", 16, "Тестируемый", "Тестируемый")]
+    lines = [("tree-strong", 16, "Тэставаны", "Тэставаны")]
     visible = _visible_name(root_name)
     if visible:
         lines.append(("tree-meta", 14, _clip(visible, 22), visible))
-    lines.append(("tree-note", 13, "корень схемы, не имя предка", "корень схемы, не имя предка"))
+    lines.append(("tree-note", 13, "корань схемы, не імя продка", "корань схемы, не імя продка"))
     return lines
 
 
@@ -627,12 +627,12 @@ def _ancestor_lines(name: str, width: float) -> list[tuple]:
     lines = []
     if visible:
         lines.append(("tree-strong", 16, _clip(visible, _limit(width)), visible))
-    lines.append(("tree-note", 13, "общий предок", "общий предок"))
+    lines.append(("tree-note", 13, "агульны продак", "агульны продак"))
     return lines
 
 
 def _cluster_lines(label: str, size: int) -> list[tuple]:
-    title = f"Кластер {label}"
+    title = f"Кластар {label}"
     phrase = _kit_phrase(size)
     return [
         ("tree-cluster", 15, title, title),
@@ -644,13 +644,13 @@ def _kit_phrase(count: int) -> str:
     teen = abs(count) % 100
     last = teen % 10
     if 11 <= teen <= 14:
-        word = "наборов"
+        word = "набораў"
     elif last == 1:
         word = "набор"
     elif last in {2, 3, 4}:
-        word = "набора"
+        word = "наборы"
     else:
-        word = "наборов"
+        word = "набораў"
     return f"{count} {word}"
 
 

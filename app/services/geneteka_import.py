@@ -28,7 +28,7 @@ def to_csv(rows: list[dict[str, str]]) -> bytes:
 
 def store_geneteka(db: Session, data_dir, space: Space, user: User, loaded: GenetekaLoad) -> tuple[str, str | None]:
     if not loaded.rows:
-        raise ValueError(loaded.message() or "В индексе нет строк.")
+        raise ValueError(loaded.message() or "У індэксе няма радкоў.")
     content = to_csv(loaded.rows)
     relative = save_bytes(data_dir, space.id, loaded.filename, content)
     existing = db.scalar(

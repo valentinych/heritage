@@ -1,16 +1,16 @@
 {% extends "base.html" %}
-{% block title %}Матрица кластеров — Наследие{% endblock %}
+{% block title %}Матрыца кластараў — Спадчына{% endblock %}
 {% block body %}
-<p><a href="/s/{{ space.id }}/clusters">К кластерам</a></p>
-<h1>Матрица кластеров</h1>
-<p class="help">{{ cluster_count }} кластеров, {{ pair_count }} совпадений. Цветная ячейка — общее совпадение. Нажмите её, чтобы открыть данные пары.</p>
+<p><a href="/s/{{ space.id }}/clusters">Да кластараў</a></p>
+<h1>Матрыца кластараў</h1>
+<p class="help">Кластараў: {{ cluster_count }}, супадзенняў: {{ pair_count }}. Каляровая ячэйка — агульнае супадзенне. Націсніце яе, каб адкрыць звесткі пра пару.</p>
 <div class="ac-scroll" tabindex="0">
   <table class="ac-matrix">
-    <caption>Люди по кластерам. Строка и столбец — имя совпадения.</caption>
+    <caption>Людзі па кластарах. Радок і слупок — імя супадзення.</caption>
     <thead>
       <tr>
-        <th class="ac-label" scope="col">Кластер</th>
-        <th class="ac-name" scope="col">Имя</th>
+        <th class="ac-label" scope="col">Кластар</th>
+        <th class="ac-name" scope="col">Імя</th>
         {% for row in rows %}
         <th class="ac-col" scope="col"><span>{{ row.name }}</span></th>
         {% endfor %}
@@ -22,7 +22,7 @@
         <th class="ac-label {{ row.hue }}" scope="row">{{ row.cluster_label }}</th>
         <th class="ac-name" scope="row">{{ row.name }}</th>
         {% for cell in row.cells %}
-        <td{% if cell.css %} class="{{ cell.css }}"{% endif %}>{% if cell.href %}<a href="{{ cell.href }}">Совпадение</a>{% endif %}</td>
+        <td{% if cell.css %} class="{{ cell.css }}"{% endif %}>{% if cell.href %}<a href="{{ cell.href }}">Супадзенне</a>{% endif %}</td>
         {% endfor %}
       </tr>
       {% endfor %}

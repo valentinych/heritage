@@ -21,20 +21,20 @@ class MapField:
 
 
 DNA_FIELDS = (
-    MapField("name", "Имя", True, ("имя", "name", "match", "матч", "фио")),
-    MapField("shared_cm", "Общий cM", False, ("shared cm", "общий cm", "общий см", "cm", "см")),
-    MapField("largest_segment", "Крупнейший сегмент", False, ("segment", "сегмент", "largest", "крупн")),
+    MapField("name", "Імя", True, ("имя", "name", "match", "матч", "фио")),
+    MapField("shared_cm", "Агульны cM", False, ("shared cm", "общий cm", "общий см", "cm", "см")),
+    MapField("largest_segment", "Найбольшы сегмент", False, ("segment", "сегмент", "largest", "крупн")),
 )
 
 CLUSTER_FIELDS = (
-    MapField("cluster", "Номер кластера", True, ("cluster", "кластер")),
-    MapField("name", "Имя", True, ("имя", "name", "match", "матч", "фио")),
-    MapField("shared_cm", "Общий cM", False, ("shared cm", "общий cm", "общий см", "cm", "см")),
+    MapField("cluster", "Нумар кластара", True, ("cluster", "кластер")),
+    MapField("name", "Імя", True, ("имя", "name", "match", "матч", "фио")),
+    MapField("shared_cm", "Агульны cM", False, ("shared cm", "общий cm", "общий см", "cm", "см")),
 )
 
 LINK_FIELDS = (
-    MapField("name", "Имя", True, ("имя", "name", "фио")),
-    MapField("birth_year", "Год рождения", False, ("год", "year", "birth", "рожд")),
+    MapField("name", "Імя", True, ("имя", "name", "фио")),
+    MapField("birth_year", "Год нараджэння", False, ("год", "year", "birth", "рожд")),
 )
 
 FIELDS = {
@@ -81,7 +81,7 @@ def unique_headers(cells: list[str]) -> list[str]:
     headers: list[str] = []
     seen: dict[str, int] = {}
     for index, cell in enumerate(cells, start=1):
-        name = " ".join(cell.split()) or f"Столбец {index}"
+        name = " ".join(cell.split()) or f"Слупок {index}"
         count = seen.get(name, 0) + 1
         seen[name] = count
         headers.append(name if count == 1 else f"{name} ({count})")
@@ -90,7 +90,7 @@ def unique_headers(cells: list[str]) -> list[str]:
 
 def table_from_rows(raw_rows: list[list[str]]) -> tuple[list[str], list[dict[str, str]]]:
     if not raw_rows:
-        raise ValueError("В таблице нет строк.")
+        raise ValueError("У табліцы няма радкоў.")
     headers = unique_headers(raw_rows[0])
     records: list[dict[str, str]] = []
     for row in raw_rows[1:]:
@@ -99,9 +99,9 @@ def table_from_rows(raw_rows: list[list[str]]) -> tuple[list[str], list[dict[str
         if any(item.values()):
             records.append(item)
     if not records:
-        raise ValueError("В таблице нет строк.")
+        raise ValueError("У табліцы няма радкоў.")
     if len(records) > MAX_ROWS:
-        raise ValueError("В таблице больше 200 000 строк.")
+        raise ValueError("У табліцы больш за 200 000 радкоў.")
     return headers, records
 
 
@@ -132,7 +132,7 @@ def read_xlsx(path: Path) -> tuple[list[str], list[dict[str, str]]]:
     try:
         sheet = workbook.active
         if sheet is None:
-            raise ValueError("В книге нет листов.")
+            raise ValueError("У кнізе няма аркушаў.")
         raw_rows: list[list[str]] = []
         for row in sheet.iter_rows(values_only=True):
             cells = [cell_str(value) for value in row]
@@ -145,7 +145,7 @@ def read_xlsx(path: Path) -> tuple[list[str], list[dict[str, str]]]:
 
 def read_delimited(text: str) -> tuple[list[str], list[dict[str, str]]]:
     if not text.strip():
-        raise ValueError("Файл пустой.")
+        raise ValueError("Файл пусты.")
     delimiter = detect_delimiter(text[:8192])
     reader = csv.reader(io.StringIO(text), delimiter=delimiter)
     raw_rows = [[cell.strip() for cell in row] for row in reader if any(cell.strip() for cell in row)]
@@ -157,7 +157,7 @@ def read_table(path: Path) -> tuple[list[str], list[dict[str, str]]]:
         return read_xlsx(path)
     data = path.read_bytes()
     if data.startswith(b"PK"):
-        raise ValueError("Похоже на Excel. Сохраните файл как .xlsx.")
+        raise ValueError("Падобна на Excel. Захавайце файл як .xlsx.")
     return read_delimited(decode_table(data))
 
 
@@ -199,13 +199,13 @@ def parse_mapping(form, fields: tuple[MapField, ...], headers: list[str]) -> dic
         raw = str(form.get(field.key) or "").strip()
         if not raw:
             if field.required:
-                raise ValueError(f"Выберите столбец «{field.label}».")
+                raise ValueError(f"Выберыце слупок «{field.label}».")
             mapping[field.key] = ""
             continue
         if raw not in header_set:
-            raise ValueError("Такого столбца в файле нет.")
+            raise ValueError("Такога слупка ў файле няма.")
         if raw in used:
-            raise ValueError("Каждый столбец можно выбрать только один раз.")
+            raise ValueError("Кожны слупок можна выбраць толькі адзін раз.")
         used.add(raw)
         mapping[field.key] = raw
     return mapping

@@ -9,11 +9,11 @@ from app.util import utcnow
 AMBIGUOUS_LIMIT = 12
 
 OUTCOME_LABEL = {
-    "unmatched": "нет пары",
-    "single": "один человек",
-    "linked": "есть пары",
-    "ambiguous": "слишком много однофамильцев",
-    "pending": "ещё не искали",
+    "unmatched": "няма пары",
+    "single": "адзін чалавек",
+    "linked": "ёсць пары",
+    "ambiguous": "занадта шмат людзей з такім прозвішчам",
+    "pending": "яшчэ не шукалі",
 }
 
 
@@ -83,7 +83,7 @@ def match_dataset(db: Session, dataset: Dataset) -> str:
                 )
                 existing.add((low, high))
                 created += 1
-    return f"Новые пары — {created}, без пары — {unpaired}, неоднозначно — {ambiguous}."
+    return f"Новыя пары — {created}, без пары — {unpaired}, неадназначна — {ambiguous}."
 
 
 def dataset_link_report(db: Session, dataset: Dataset) -> dict[str, object]:
@@ -100,8 +100,8 @@ def dataset_link_report(db: Session, dataset: Dataset) -> dict[str, object]:
                 label = OUTCOME_LABEL.get(row.outcome, row.outcome)
                 examples.append(f"{row.name}{year} — {label}")
     summary = (
-        f"Строк: {len(rows)}. С парами — {counts['linked']}, "
+        f"Радкоў: {len(rows)}. З парамі — {counts['linked']}, "
         f"без пары — {counts['unmatched'] + counts['single']}, "
-        f"неоднозначно — {counts['ambiguous']}."
+        f"неадназначна — {counts['ambiguous']}."
     )
     return {"summary": summary, "examples": examples, "hidden": max(0, hidden_pool - len(examples))}

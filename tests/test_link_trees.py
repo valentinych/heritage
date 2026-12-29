@@ -239,12 +239,12 @@ def test_button_links_same_parish_person_and_second_run_does_not_duplicate(clien
         space_id,
         [_event("birth", 1800), _event("marriage", 1820), _event("death", 1860)],
     )
-    assert "Собрать деревья" in page.text
-    assert "брак в 16–35 лет" in page.text
+    assert "Сабраць дрэвы" in page.text
+    assert "шлюб у 16–35 гадоў" in page.text
 
     first = client.post(f"/s/{space_id}/links/trees", follow_redirects=True)
     assert first.status_code == 200, first.text
-    assert "К дереву привязано: 1. Неоднозначно: 0. Между приходами: 0." in first.text
+    assert "Да дрэва прывязана: 1. Неадназначна: 0. Паміж прыходамі: 0." in first.text
     rows, people, links = _snapshot(client, space_id)
     assert [row["birth_year"] for row in rows] == [1800, None, None]
     assert rows[0]["person_id"] == people[1800]
@@ -290,13 +290,13 @@ def test_cross_parish_link_is_saved_when_parish_has_no_candidate(client):
     )
     response = client.post(f"/s/{space_id}/links/trees", follow_redirects=True)
     assert response.status_code == 200, response.text
-    assert "К дереву привязано: 1. Неоднозначно: 0. Между приходами: 1." in response.text
+    assert "Да дрэва прывязана: 1. Неадназначна: 0. Паміж прыходамі: 1." in response.text
     rows, people, _links_count = _snapshot(client, space_id)
     assert rows[0]["person_id"] == people[1800]
 
 
 def _assembled(html: str) -> str:
-    marker = 'aria-label="Собранные люди"'
+    marker = 'aria-label="Сабраныя людзі"'
     start = html.find(marker)
     assert start != -1, html
     end = html.find("</table>", start)
@@ -336,12 +336,12 @@ def test_assembled_table_lists_cross_parish_and_ambiguous_namesakes(client):
         ],
     )
     assert 'name="q"' in before.text
-    assert "Список людей появится после сборки деревьев." in before.text
-    assert 'aria-label="Собранные люди"' not in before.text
+    assert "Спіс людзей з’явіцца пасля зборкі дрэў." in before.text
+    assert 'aria-label="Сабраныя людзі"' not in before.text
 
     first = client.post(f"/s/{space_id}/links/trees", follow_redirects=True)
     assert first.status_code == 200, first.text
-    assert "К дереву привязано: 1. Неоднозначно: 1. Между приходами: 1." in first.text
+    assert "Да дрэва прывязана: 1. Неадназначна: 1. Паміж прыходамі: 1." in first.text
     rows = _body_rows(_assembled(first.text))
     assert len(rows) == 4
     assert [chunk for chunk in rows if "Иванов" in chunk and "Петров" not in chunk]
@@ -354,8 +354,8 @@ def test_assembled_table_lists_cross_parish_and_ambiguous_namesakes(client):
     assert len(namesakes) == 2
     assert {1810, 1812} == {1810 if "1810" in chunk else 1812 for chunk in namesakes}
     for chunk in namesakes:
-        assert "неоднозначно" in chunk
-        assert "нет" in chunk
+        assert "неадназначна" in chunk
+        assert "няма" in chunk
         assert "/people/" not in chunk
     assert any("Сидоров" in chunk for chunk in rows)
     assert len(_stored_people(client, space_id)) == 4
@@ -365,15 +365,15 @@ def test_assembled_table_lists_cross_parish_and_ambiguous_namesakes(client):
 
     hidden = client.get(f"/s/{space_id}/links", params={"q": "Сидоров"})
     hidden_table = _assembled(hidden.text)
-    assert "Показано: 1." in hidden.text
+    assert "Паказана: 1." in hidden.text
     assert "Сидоров" in hidden_table
     assert "Иванов" not in hidden_table
     assert "Петров" not in hidden_table
 
     folded = client.get(f"/s/{space_id}/links", params={"q": "Пётров"})
     folded_table = _assembled(folded.text)
-    assert "Показано: 2." in folded.text
-    assert folded_table.count("неоднозначно") == 2
+    assert "Паказана: 2." in folded.text
+    assert folded_table.count("неадназначна") == 2
     assert "Иванов" not in folded_table
     assert "Сидоров" not in folded_table
 
@@ -398,10 +398,10 @@ def test_assembled_table_shows_birth_parents_and_marriage_spouse_parents(client)
     page = client.post(f"/s/{space_id}/links/trees", follow_redirects=True)
     assert page.status_code == 200, page.text
     table = _assembled(page.text)
-    assert "Отец" in table
-    assert "Мать" in table
-    assert "Фамилия матери" in table
-    assert "Родители супруга" in table
+    assert "Бацька" in table
+    assert "Маці" in table
+    assert "Прозвішча маці" in table
+    assert "Бацькі мужа або жонкі" in table
     ivan = next(chunk for chunk in _body_rows(table) if "Иванов" in chunk)
     assert "Ян" in ivan
     assert "Анна" in ivan
@@ -473,7 +473,7 @@ def test_helena_father_is_ambiguous_when_two_jakubs_fit():
         _birth(1770, "Jakub", "Paszkiewicz", act="1"),
         _birth(1773, "Jakub", "Paszkiewicz", act="4"),
     )
-    assert helena.father_match == "неоднозначно"
+    assert helena.father_match == "неадназначна"
 
 
 def test_mother_matches_maiden_surname_not_the_child_surname():
@@ -524,8 +524,8 @@ def test_links_table_shows_parent_year_act_and_parish(client):
     page = client.post(f"/s/{space_id}/links/trees", follow_redirects=True)
     assert page.status_code == 200, page.text
     table = _assembled(page.text)
-    assert "Отец в индексе" in table
-    assert "Мать в индексе" in table
+    assert "Бацька ў індэксе" in table
+    assert "Маці ў індэксе" in table
     row = next(chunk for chunk in _body_rows(table) if "Helena" in chunk)
     assert "Jakub" in row
     assert "Urszula" in row
@@ -551,7 +551,7 @@ def test_surname_search_lists_every_stored_birth(client, monkeypatch):
     assert saved.status_code == 200, saved.text
 
     page = client.get(f"/s/{space_id}/links", params={"q": "Paszkiewicz"})
-    assert "Показано: 5." in page.text
+    assert "Паказана: 5." in page.text
     table = _assembled(page.text)
     assert "Nowak" not in table
     assert table.count("Helena") == 2
@@ -563,12 +563,12 @@ def test_surname_search_lists_every_stored_birth(client, monkeypatch):
 
     monkeypatch.setattr("app.routes.datasets.PEOPLE_PAGE", 2)
     first = client.get(f"/s/{space_id}/links", params={"q": "Paszkiewicz"})
-    assert "Показано: 1–2 из 5." in first.text
-    assert "Следующая страница" in first.text
+    assert "Паказана: 1–2 з 5." in first.text
+    assert "Наступная старонка" in first.text
     second = client.get(f"/s/{space_id}/links", params={"q": "Paszkiewicz", "people_page": 2})
     third = client.get(f"/s/{space_id}/links", params={"q": "Paszkiewicz", "people_page": 3})
-    assert "Следующая страница" in second.text
-    assert "Следующая страница" not in third.text
+    assert "Наступная старонка" in second.text
+    assert "Наступная старонка" not in third.text
     seen = _assembled(first.text) + _assembled(second.text) + _assembled(third.text)
     assert seen.count("Helena") == 2
     assert "Kazimierz" in seen

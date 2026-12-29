@@ -47,18 +47,18 @@ def test_marker_tone_thresholds():
     assert marker_tone([]) == "red"
     assert marker_for(_artifacts(0, 4)) == {
         "marker_class": "vesi-dot-red",
-        "marker_label": "нет сведений",
+        "marker_label": "няма звестак",
     }
     assert marker_tone(_artifacts(1, 5)) == "yellow"
     assert marker_for(_artifacts(1, 5)) == {
         "marker_class": "vesi-dot-yellow",
-        "marker_label": "мало сведений",
+        "marker_label": "мала звестак",
     }
     assert marker_tone(_artifacts(1, 4)) == "green"
     assert marker_tone(_artifacts(1, 1)) == "green"
     assert marker_for(_artifacts(1, 1)) == {
         "marker_class": "vesi-dot-green",
-        "marker_label": "есть сведения",
+        "marker_label": "ёсць звесткі",
     }
     for label in ("Доступ за донат", "Только сканы", "Информация в обработке"):
         assert marker_tone(_artifacts(1, 1, label)) == "green"
@@ -70,7 +70,7 @@ def test_vesi_is_public_and_lists_surnames(client):
     page = client.get("/vesi", follow_redirects=False)
     assert page.status_code == 200
     assert page.headers.get("location") is None
-    assert "Города и веси" in page.text
+    assert "Гарады і вёскі" in page.text
     assert "script-src 'self'" in page.headers["content-security-policy"]
     assert "tile.openstreetmap.org" in page.headers["content-security-policy"]
     assert page.headers["referrer-policy"] == "strict-origin-when-cross-origin"
@@ -91,11 +91,11 @@ def test_vesi_is_public_and_lists_surnames(client):
         if any(artifact["id"] == "новосады" for artifact in item["artifacts"])
     )
     novosady_cemetery = next(artifact for artifact in novosady["artifacts"] if artifact["id"] == "новосады")
-    assert novosady_cemetery["label"] == "Свободный доступ"
+    assert novosady_cemetery["label"] == "Вольны доступ"
     assert novosady_cemetery["emoji"] == "✅"
     assert novosady_cemetery["indexed"] is True
     assert novosady["marker_class"] == "vesi-dot-green"
-    assert novosady["marker_label"] == "есть сведения"
+    assert novosady["marker_label"] == "ёсць звесткі"
     for item in settlements:
         expected = marker_for(item["artifacts"])
         assert item["marker_class"] == expected["marker_class"]
@@ -111,15 +111,15 @@ def test_vesi_is_public_and_lists_surnames(client):
     for name in ("vesi-dot-red", "vesi-dot-yellow", "vesi-dot-green"):
         assert name in css
         assert name in script
-    assert "нет сведений" in script
-    assert "мало сведений" in script
-    assert "есть сведения" in script
+    assert "няма звестак" in script
+    assert "мала звестак" in script
+    assert "ёсць звесткі" in script
     assert "style=" not in script
     labels = {artifact["label"] for item in settlements for artifact in item["artifacts"]}
-    assert labels == {"Свободный доступ", "Нет информации"}
+    assert labels == {"Вольны доступ", "Няма звестак"}
     indexed = [artifact for item in settlements for artifact in item["artifacts"] if artifact["indexed"]]
     assert len(indexed) == 43
-    assert all(artifact["label"] == "Свободный доступ" and artifact["emoji"] == "✅" for artifact in indexed)
+    assert all(artifact["label"] == "Вольны доступ" and artifact["emoji"] == "✅" for artifact in indexed)
     lookalike_settlement = next(
         item for item in settlements if any(artifact["name"] == "Новосады полевое" for artifact in item["artifacts"])
     )
@@ -142,7 +142,7 @@ def test_vesi_is_public_and_lists_surnames(client):
     surnames = client.get("/vesi/" + quote("новосады"))
     assert surnames.status_code == 200
     assert "Скобялко" in surnames.text
-    assert "Свободный доступ" in surnames.text
+    assert "Вольны доступ" in surnames.text
     assert f'/mogilki?cemetery={quote("Новосады")}' in surnames.text
     assert ">nid<" not in surnames.text.casefold()
     assert "tile.openstreetmap.org" not in surnames.headers["content-security-policy"]
@@ -155,9 +155,9 @@ def test_vesi_is_public_and_lists_surnames(client):
 
     closed = client.get("/vesi/" + quote(lookalike["id"]))
     assert closed.status_code == 200
-    assert "Нет информации" in closed.text
-    assert "Фамилии" not in closed.text
-    assert "Списка фамилий пока нет." not in closed.text
+    assert "Няма звестак" in closed.text
+    assert "Прозвішчы" not in closed.text
+    assert "Спіса прозвішчаў пакуль няма." not in closed.text
     assert "/mogilki?cemetery=" not in closed.text
     assert get_artifact(lookalike["id"])["surnames"] == []
     assert get_artifact("нет-такого") is None
@@ -180,15 +180,15 @@ def _sample_unbound() -> dict:
 def test_unbound_list_omits_artifacts_already_on_a_settlement(client):
     page = client.get("/vesi")
     assert page.status_code == 200
-    assert "Без населённого пункта" in page.text
-    assert "Привязать" not in page.text
-    assert "парафия" in page.text
+    assert "Без населенага пункта" in page.text
+    assert "Прывязаць" not in page.text
+    assert "парафія" in page.text
     script = client.get("/static/vesi.js")
     assert 'aria-hidden", "true"' in script.text or "aria-hidden" in script.text
     assert "🪦" in script.text
-    assert "кладбище" in script.text
+    assert "могілкі" in script.text
     assert "⛪" in script.text
-    assert "парафия" in script.text
+    assert "парафія" in script.text
     assert "artifact.lat" not in script.text
     unbound_ids = set(re.findall(r'data-artifact-id="([^"]+)"', page.text))
     placed = _placed_ids(client)
@@ -267,7 +267,7 @@ def test_non_ruslan_cannot_bind(client):
     assert artifact["id"] not in _placed_ids(client)
     page = client.get("/vesi")
     assert f'data-artifact-id="{artifact["id"]}"' in page.text
-    assert "Привязать" not in page.text
+    assert "Прывязаць" not in page.text
 
 
 def test_ruslan_can_bind_an_unbound_artifact(client):
@@ -281,7 +281,7 @@ def test_ruslan_can_bind_an_unbound_artifact(client):
     )
     assert registered.status_code == 303
     page = client.get("/vesi")
-    assert "Привязать" in page.text
+    assert "Прывязаць" in page.text
     assert settlement_id in page.text
     bound = client.post(
         "/vesi/bind",
@@ -311,13 +311,13 @@ def test_verified_parish_opens_geneteka_and_counts(client):
     settlement = next(item for item in payload if item["id"] == now["settlement_id"])
     parish = next(item for item in settlement["artifacts"] if item["id"] == "parish-" + now["id"])
     assert parish["kind"] == "parish"
-    assert parish["label"] == "Свободный доступ"
+    assert parish["label"] == "Вольны доступ"
     assert parish["emoji"] == "✅"
     assert parish["indexed"] is False
     assert parish["url"] == now["url"]
     assert "geneteka.genealodzy.pl" in parish["url"]
     births = next(item for item in parish["coverage"] if item["kind"] == "births")
-    assert births["label"] == "рождения"
+    assert births["label"] == "нараджэнні"
     assert births["years"] == now["births"]["years"]
     assert str(births["records"]) == str(now["births"]["records"])
     assert has_information(parish)
@@ -329,12 +329,12 @@ def test_verified_parish_opens_geneteka_and_counts(client):
     assert settlement["marker_class"] == marker_for(settlement["artifacts"])["marker_class"]
     page = client.get("/vesi/" + quote(parish["id"]))
     assert page.status_code == 200
-    assert "парафия" in page.text
+    assert "парафія" in page.text
     assert "⛪" in page.text
     assert now["url"].replace("&", "&amp;") in page.text
-    assert "рождения" in page.text
+    assert "нараджэнні" in page.text
     assert "/mogilki?cemetery=" not in page.text
-    assert "Фамилии" not in page.text
+    assert "Прозвішчы" not in page.text
     gate = client.get("/mogilki")
     assert gate.status_code == 200
     assert "Пароль" in gate.text
@@ -383,9 +383,9 @@ def test_unverified_parishes_stay_unbound(client):
     adam = next(row for row in catalog if row["name"] == "Adamowicze")
     assert adam["status"] == "ambiguous"
     chunk = page.text.split(f'data-artifact-id="parish-{adam["id"]}"', 1)[1].split("data-artifact-id=", 1)[0]
-    assert "парафия" in chunk
-    assert "Координат нет." in chunk
-    assert "Привязать" not in chunk
+    assert "парафія" in chunk
+    assert "Каардынат няма." in chunk
+    assert "Прывязаць" not in chunk
     grodno = next(row for row in catalog if row["place"] == "Grodno")
     assert grodno["status"] != "verified"
     assert f'data-artifact-id="parish-{grodno["id"]}"' in page.text
@@ -470,9 +470,9 @@ def test_prikhody_attaches_every_parish_and_keeps_novomysh_documents(client):
     assert km < 4
     parish = next(item for item in settlement["artifacts"] if item["id"] == "prikhody-novomyshskiy_prihod")
     assert parish["kind"] == "parish"
-    assert parish["label"] == "Свободный доступ"
+    assert parish["label"] == "Вольны доступ"
     assert parish["indexed"] is False
-    assert parish["rite"] == "православный"
+    assert parish["rite"] == "праваслаўны"
     assert parish["church"] == "церковь Преображения Господня"
     assert parish["url"] == novo["url"]
     assert len(parish["documents"]) == len(novo["documents"])
@@ -485,9 +485,9 @@ def test_prikhody_attaches_every_parish_and_keeps_novomysh_documents(client):
     assert page.status_code == 200
     assert "1801–1812" in page.text
     assert "НИАБ" in page.text
-    assert "Населённые пункты" in page.text
+    assert "Населеныя пункты" in page.text
     assert "Балабановичи" in page.text
-    assert "отказано в выдаче" in page.text
+    assert "адмоўлена ў выдачы" in page.text
     assert "/mogilki?cemetery=" not in page.text
     gate = client.get("/mogilki")
     assert gate.status_code == 200

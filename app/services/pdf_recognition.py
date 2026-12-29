@@ -57,7 +57,7 @@ def pdfkit_root() -> Path:
 def _converter():
     root = pdfkit_root()
     if not (root / "converter.py").is_file():
-        raise RecognitionError("Распознавание сейчас недоступно.")
+        raise RecognitionError("Распазнаванне цяпер недаступна.")
     root_text = str(root)
     if root_text not in sys.path:
         sys.path.insert(0, root_text)
@@ -137,21 +137,21 @@ def automatic_profile(page_count: int) -> dict:
 
 def _page_count(data: bytes) -> int:
     if b"%PDF-" not in data[:1024]:
-        raise RecognitionError("Это не PDF. Загрузите файл PDF.")
+        raise RecognitionError("Гэта не PDF. Загрузіце файл PDF.")
     from pypdf import PdfReader
     from pypdf.errors import PdfReadError
 
     try:
         reader = PdfReader(io.BytesIO(data))
         if reader.is_encrypted:
-            raise RecognitionError("PDF закрыт паролем. Загрузите файл без пароля.")
+            raise RecognitionError("PDF зачынены паролем. Загрузіце файл без пароля.")
         count = len(reader.pages)
     except RecognitionError:
         raise
     except (PdfReadError, OSError, ValueError) as exc:
-        raise RecognitionError("Файл не открывается как PDF.") from exc
+        raise RecognitionError("Файл не адкрываецца як PDF.") from exc
     if count < 1:
-        raise RecognitionError("В PDF нет страниц.")
+        raise RecognitionError("У PDF няма старонак.")
     return count
 
 
@@ -180,7 +180,7 @@ def _draft_rows(draft: dict) -> list[dict]:
 
 def recognize(data_dir: Path, user_id: int, filename: str, data: bytes) -> str:
     if len(data) > MAX_PDF_BYTES:
-        raise RecognitionError("Файл больше 50 МБ. Загрузите PDF меньшего размера.")
+        raise RecognitionError("Файл большы за 50 МБ. Загрузіце PDF меншага памеру.")
     page_count = _page_count(data)
     job_id = uuid.uuid4().hex
     folder = _job_dir(data_dir, user_id, job_id)
@@ -193,7 +193,7 @@ def recognize(data_dir: Path, user_id: int, filename: str, data: bytes) -> str:
         work = folder / "work"
         _converter().scan(str(pdf_path), str(profile_path), str(work))
         if _read_json(work / "draft.json") is None:
-            raise RecognitionError("Распознавание не вернуло таблицу.")
+            raise RecognitionError("Распазнаванне не вярнула табліцу.")
         _write_json(
             folder / "meta.json",
             {
@@ -214,7 +214,7 @@ def recognize(data_dir: Path, user_id: int, filename: str, data: bytes) -> str:
         shutil.rmtree(folder, ignore_errors=True)
         if isinstance(exc, ValueError) and str(exc).strip():
             raise RecognitionError(str(exc).strip()) from exc
-        raise RecognitionError("Не удалось распознать PDF. Проверьте файл и повторите загрузку.") from exc
+        raise RecognitionError("Не ўдалося распазнаць PDF. Праверце файл і паўтарыце загрузку.") from exc
     return job_id
 
 
@@ -320,15 +320,15 @@ def rows_from_form(
     columns = (pages, cases, titles, starts, ends, quantities, notes)
     width = len(cases)
     if width == 0 or any(len(column) != width for column in columns):
-        raise RecognitionError("Таблица пришла неполной. Сохраните её ещё раз.")
+        raise RecognitionError("Табліца прыйшла няпоўнай. Захавайце яе яшчэ раз.")
     rows = []
     for index in range(width):
         try:
             page = int(pages[index])
         except ValueError as exc:
-            raise RecognitionError("Укажите номер страницы числом.") from exc
+            raise RecognitionError("Пазначце нумар старонкі лікам.") from exc
         if page < 1 or page > page_count:
-            raise RecognitionError("Строка ссылается на страницу, которой нет в PDF.")
+            raise RecognitionError("Радок спасылаецца на старонку, якой няма ў PDF.")
         rows.append(
             {
                 "page": page,
@@ -346,7 +346,7 @@ def rows_from_form(
 def save_table(data_dir: Path, user_id: int, job_id: str, rows: list[dict]) -> None:
     job = _load(data_dir, user_id, job_id)
     if job is None:
-        raise RecognitionError("Распознавание не найдено.")
+        raise RecognitionError("Распазнаванне не знойдзена.")
     saved_at = _stamp(_now())
     _write_json(job["dir"] / "table.json", {"rows": rows})
     meta = _read_json(job["dir"] / "meta.json") or {}
@@ -357,9 +357,9 @@ def save_table(data_dir: Path, user_id: int, job_id: str, rows: list[dict]) -> N
 def delete_pdf(data_dir: Path, user_id: int, job_id: str) -> None:
     job = _load(data_dir, user_id, job_id)
     if job is None:
-        raise RecognitionError("Распознавание не найдено.")
+        raise RecognitionError("Распазнаванне не знойдзена.")
     if not job["saved"]:
-        raise RecognitionError("Сначала сохраните таблицу. PDF удалится после этого, таблица останется.")
+        raise RecognitionError("Спачатку захавайце табліцу. PDF выдаліцца пасля гэтага, табліца застанецца.")
     folder = job["dir"]
     source = folder / "source.pdf"
     if source.exists():

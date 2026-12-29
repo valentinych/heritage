@@ -1,34 +1,34 @@
 {% extends "base.html" %}
-{% block title %}Новогрудок{% endblock %}
+{% block title %}Навагрудак{% endblock %}
 {% block body_attrs %}{% endblock %}
 {% block page_class %} page-matrix{% endblock %}
 {% block body %}
 <div class="novogrudok-tools">
-<nav class="unit-switch" aria-label="Единица">
+<nav class="unit-switch" aria-label="Адзінка">
   <a class="button {% if show_cm %}button-secondary{% else %}button-primary is-selected{% endif %}" href="/novogrudok{% if mine %}?mine=1{% endif %}"{% if not show_cm %} aria-current="page"{% endif %}>Gen</a>
   <a class="button {% if show_cm %}button-primary is-selected{% else %}button-secondary{% endif %}" href="/novogrudok?show=cm{% if mine %}&amp;mine=1{% endif %}"{% if show_cm %} aria-current="page"{% endif %}>cM</a>
 </nav>
-<!--mine-nav-->{% if mine_kit %}<a class="button {% if mine %}button-primary is-selected{% else %}button-secondary{% endif %}" href="/novogrudok{% if mine %}{% if show_cm %}?show=cm{% endif %}{% else %}?mine=1{% if show_cm %}&amp;show=cm{% endif %}{% endif %}"{% if mine %} aria-current="page"{% endif %}>только мои совпадения</a>{% endif %}<!--/mine-nav-->
+<!--mine-nav-->{% if mine_kit %}<a class="button {% if mine %}button-primary is-selected{% else %}button-secondary{% endif %}" href="/novogrudok{% if mine %}{% if show_cm %}?show=cm{% endif %}{% else %}?mine=1{% if show_cm %}&amp;show=cm{% endif %}{% endif %}"{% if mine %} aria-current="page"{% endif %}>толькі мае супадзенні</a>{% endif %}<!--/mine-nav-->
 </div>
-<h1>Новогрудок</h1>
-<p>Исследовано {{ saved_count }}/{{ kit_count }} наборов</p>
+<h1>Навагрудак</h1>
+<p>Даследавана набораў: {{ saved_count }}/{{ kit_count }}</p>
 {% if mine_missing %}
-<p>Набора {{ mine_kit }} нет в матрице.</p>
+<p>Набора {{ mine_kit }} няма ў матрыцы.</p>
 {% elif rows %}
 {% if mine %}
-<p>Показаны кластеры набора {{ mine_kit }} и совпадения между всеми, кто здесь есть.</p>
+<p>Паказаны кластары набора {{ mine_kit }} і супадзенні паміж усімі, хто тут ёсць.</p>
 {% endif %}
-<p class="help">{{ cluster_count }} кластеров, {{ kit_count }} наборов, страницы есть у {{ saved_count }}. В цветной ячейке — поколение или общие cM, показаны совпадения до 6-го поколения. 1-е поколение самое яркое зелёное, 2-е зелёное слабее, 3–4-е на жёлтом фоне, 5–6-е на бледно-красном. Если сравнение сохранено только в одну сторону, то же число стоит и в обратной ячейке. Нажатие открывает это совпадение. Пустая ячейка значит, что совпадение не сохранено ни на одной из двух страниц.</p>
+<p class="help">Кластараў: {{ cluster_count }}, набораў: {{ kit_count }}, старонкі ёсць у {{ saved_count }}. У каляровай ячэйцы — пакаленне або агульныя cM, паказаны супадзенні да 6-га пакалення. 1-е пакаленне самае яркае зялёнае, 2-е зялёнае слабейшае, 3–4-е на жоўтым фоне, 5–6-е на бледна-чырвоным. Калі параўнанне захавана толькі ў адзін бок, той самы лік стаіць і ў адваротнай ячэйцы. Націск адкрывае гэта супадзенне. Пустая ячэйка азначае, што супадзенне не захавана ні на адной з дзвюх старонак.</p>
 {% if potential_count %}
-<p class="novogrudok-legend"><span class="novogrudok-potential-swatch" aria-hidden="true"></span> Красным отмечены {{ potential_count }} наборов. Они не добавлены в новогрудский список, но найдены как потенциальные носители новогрудского ДНК.</p>
+<p class="novogrudok-legend"><span class="novogrudok-potential-swatch" aria-hidden="true"></span> Чырвоным пазначаны наборы: {{ potential_count }}. Яны не дададзены ў навагрудскі спіс, але знойдзены як магчымыя носьбіты навагрудскага ДНК.</p>
 {% endif %}
 {% include "partials/cluster_on_tree.html" %}
 <div class="ac-scroll novogrudok-scroll" tabindex="0">
   <table class="ac-matrix gedmatch-cluster-matrix novogrudok-matrix">
-    <caption>Наборы по кластерам. Строка и столбец — наборы, в ячейке — сохранённое совпадение.</caption>
+    <caption>Наборы па кластарах. Радок і слупок — наборы, у ячэйцы — захаванае супадзенне.</caption>
     <thead>
       <tr>
-        <th class="ac-label" scope="col">Кластер</th>
+        <th class="ac-label" scope="col">Кластар</th>
         <th class="ac-name" scope="col">Набор</th>
         {% for row in rows %}
         <th class="ac-col{% if row.potential %} novogrudok-potential{% endif %}{% if row.group_start %} gedmatch-cluster-split{% endif %}" scope="col"><span class="novogrudok-col">{% for kit in row.kits %}<a class="novogrudok-kit" href="https://app.gedmatch.com/OneToManyFreeOriginalResults.php?kit={{ kit }}">{{ kit }}</a>{% endfor %}</span></th>
@@ -49,6 +49,6 @@
   </table>
 </div>
 {% else %}
-<p>Список наборов пуст.</p>
+<p>Спіс набораў пусты.</p>
 {% endif %}
 {% endblock %}

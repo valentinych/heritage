@@ -24,14 +24,14 @@ from app.services.cluster_self import person_key
 
 # Shared cM Project ranges overlap, so one match can fit several relationships.
 # Clusters join kits when the stronger direction reaches this floor:
-# the low end of «двоюродный во втором колене» below.
+# the low end of «дваюрадны ў другім калене» below.
 RANGES = (
-    ("родитель или ребёнок", 2376, 3720),
-    ("брат или сестра", 1613, 3488),
-    ("дед, бабка, внук или внучка, дядя, тётя, племянник или полусиблинг", 1156, 2436),
-    ("двоюродный, прадед или двоюродный дядя", 396, 1397),
-    ("двоюродный во втором колене", 46, 515),
-    ("троюродный или дальше", 0, 234),
+    ("адзін з бацькоў або дзіця", 2376, 3720),
+    ("брат або сястра", 1613, 3488),
+    ("дзед, баба, унук або ўнучка, дзядзька, цётка, пляменнік або паўсіблінг", 1156, 2436),
+    ("дваюрадны, прадзед або дваюрадны дзядзька", 396, 1397),
+    ("дваюрадны ў другім калене", 46, 515),
+    ("траюрадны або далей", 0, 234),
 )
 
 
@@ -675,7 +675,7 @@ def correspond(db: Session, space_id: int, source_kit: str) -> dict:
         clusters = by_cluster.get(person_key(hit.name), [])
         linked = by_id.get(hit.person_id) if hit.person_id else None
         for member, dataset in clusters:
-            dense[(dataset.owner_name or "Кластеры", member.cluster_label)].append(hit.name or hit.match_kit)
+            dense[(dataset.owner_name or "Кластары", member.cluster_label)].append(hit.name or hit.match_kit)
         table.append(
             {
                 "hit": hit,
@@ -707,34 +707,34 @@ def correspond(db: Session, space_id: int, source_kit: str) -> dict:
     return {"rows": table, "dense": groups, "total": len(table), "owner": owner}
 
 
-PARENT_LABEL = "родитель или ребёнок"
-SIBLING_LABEL = "брат или сестра"
+PARENT_LABEL = "адзін з бацькоў або дзіця"
+SIBLING_LABEL = "брат або сястра"
 # One overlapping band. cM does not tell mother's mother from father's mother.
-HALF_LABEL = "дед, бабка, внук или внучка, дядя, тётя, племянник или полусиблинг"
+HALF_LABEL = "дзед, баба, унук або ўнучка, дзядзька, цётка, пляменнік або паўсіблінг"
 
 # Path code and the older person's role. The younger sex is a separate suffix.
 GRAND_PATHS = (
-    ("mm", "бабушка (мать матери)"),
-    ("mf", "дедушка (отец матери)"),
-    ("fm", "бабушка (мать отца)"),
-    ("ff", "дедушка (отец отца)"),
+    ("mm", "бабуля (маці маці)"),
+    ("mf", "дзядуля (бацька маці)"),
+    ("fm", "бабуля (маці бацькі)"),
+    ("ff", "дзядуля (бацька бацькі)"),
 )
 _GRAND_BY_CODE = {code: elder for code, elder in GRAND_PATHS}
 _PARENT_ASSIGNMENTS = (
-    ("mo_d", "мать", "дочь"),
-    ("mo_s", "мать", "сын"),
-    ("fa_d", "отец", "дочь"),
-    ("fa_s", "отец", "сын"),
+    ("mo_d", "маці", "дачка"),
+    ("mo_s", "маці", "сын"),
+    ("fa_d", "бацька", "дачка"),
+    ("fa_s", "бацька", "сын"),
 )
 _PARENT_BY_CODE = {code: (elder, younger) for code, elder, younger in _PARENT_ASSIGNMENTS}
-_GRAND_YOUNGER = {"f": "внучка", "m": "внук", "": "внук или внучка"}
+_GRAND_YOUNGER = {"f": "унучка", "m": "унук", "": "унук або ўнучка"}
 _MUTUAL = (
-    ("half", "полусиблинг или та же полоса cM"),
-    ("distant", "дальнее родство"),
-    ("unrelated", "не родственники"),
+    ("half", "паўсіблінг або тая ж паласа cM"),
+    ("distant", "далёкае сваяцтва"),
+    ("unrelated", "не сваякі"),
 )
 _MUTUAL_PHRASE = dict(_MUTUAL)
-_SIB_WORD = {"br": "брат", "si": "сестра", "m": "брат", "f": "сестра"}
+_SIB_WORD = {"br": "брат", "si": "сястра", "m": "брат", "f": "сястра"}
 
 # Generation distance is the gap in birth generations, not the length of the path.
 # Parent/child is 1. Full siblings are the same generation, so 0.
@@ -743,9 +743,9 @@ _GENERATION_SPAN = {
     PARENT_LABEL: (1, 1),
     SIBLING_LABEL: (0, 0),
     HALF_LABEL: (0, 2),
-    "двоюродный, прадед или двоюродный дядя": (0, 3),
-    "двоюродный во втором колене": (0, 0),
-    "троюродный или дальше": None,
+    "дваюрадны, прадзед або дваюрадны дзядзька": (0, 3),
+    "дваюрадны ў другім калене": (0, 0),
+    "траюрадны або далей": None,
 }
 
 
@@ -935,10 +935,10 @@ _AMBIGUOUS_NAMES = frozenset(
     }
 )
 
-_PARENT_WORD = {"f": "мать", "m": "отец", "": "родитель"}
-_CHILD_WORD = {"f": "дочь", "m": "сын", "": "ребёнок"}
-_GRAND_WORD = {"f": "бабушка", "m": "дедушка", "": "бабушка или дедушка"}
-_GRANDCHILD_WORD = {"f": "внучка", "m": "внук", "": "внук или внучка"}
+_PARENT_WORD = {"f": "маці", "m": "бацька", "": "адзін з бацькоў"}
+_CHILD_WORD = {"f": "дачка", "m": "сын", "": "дзіця"}
+_GRAND_WORD = {"f": "бабуля", "m": "дзядуля", "": "бабуля або дзядуля"}
+_GRANDCHILD_WORD = {"f": "унучка", "m": "унук", "": "унук або ўнучка"}
 
 
 def _norm_sex(value: str) -> str:
@@ -989,9 +989,9 @@ def _sibling_word(left: str, right: str) -> str:
     if left == "f" and right == "f":
         return "сёстры"
     if left == "m" and right == "m":
-        return "братья"
+        return "браты"
     if left and right:
-        return "брат и сестра"
+        return "брат і сястра"
     return ""
 
 
@@ -1066,12 +1066,12 @@ def _two_parents_sex_line(
 def _generation_phrase(label: str) -> str:
     span = _GENERATION_SPAN.get(label)
     if span is None:
-        return "число поколений не фиксируется"
+        return "колькасць пакаленняў не фіксуецца"
     low, high = span
     if low == high:
-        word = "поколение" if low == 1 else "поколений"
+        word = "пакаленне" if low == 1 else "пакаленняў"
         return f"{low} {word}"
-    return f"от {low} до {high} поколений"
+    return f"ад {low} да {high} пакаленняў"
 
 
 def _hypothesis_summary(
@@ -1089,36 +1089,36 @@ def _hypothesis_summary(
         return label
 
     if not labels:
-        text = "По общему cM близкое родство не выводится."
+        text = "Паводле агульнага cM блізкае сваяцтва не выводзіцца."
     elif len(labels) == 1:
         label = labels[0]
         span = _GENERATION_SPAN.get(label)
         if label == PARENT_LABEL:
             text = (
-                "Общий cM попадает в полосу «родитель или ребёнок». "
-                "Расстояние в поколениях: 1. "
-                "Кто родитель, а кто ребёнок, по одной паре не видно."
+                "Агульны cM трапляе ў паласу «адзін з бацькоў або дзіця». "
+                "Адлегласць у пакаленнях: 1. "
+                "Хто з бацькоў, а хто дзіця, па адной пары не відаць."
             )
         elif span is None:
             text = (
-                f"Общий cM попадает в полосу «{shown(label)}». "
-                "Число поколений по этой полосе не фиксируется."
+                f"Агульны cM трапляе ў паласу «{shown(label)}». "
+                "Колькасць пакаленняў па гэтай паласе не фіксуецца."
             )
         elif span[0] == span[1]:
-            text = f"Общий cM попадает в полосу «{shown(label)}». Расстояние в поколениях: {span[0]}."
+            text = f"Агульны cM трапляе ў паласу «{shown(label)}». Адлегласць у пакаленнях: {span[0]}."
         else:
             text = (
-                f"Общий cM попадает в полосу «{shown(label)}». "
-                f"Расстояние в поколениях: от {span[0]} до {span[1]}."
+                f"Агульны cM трапляе ў паласу «{shown(label)}». "
+                f"Адлегласць у пакаленнях: ад {span[0]} да {span[1]}."
             )
     else:
         parts = [f"{shown(label)} ({_generation_phrase(label)})" for label in labels]
-        text = "Общий cM подходит нескольким гипотезам: " + "; ".join(parts) + "."
+        text = "Агульны cM падыходзіць некалькім гіпотэзам: " + "; ".join(parts) + "."
     if PARENT_LABEL in labels:
         lines = _parent_lines(source, match, sexes, names)
         if lines:
-            sentence = "Открытые гипотезы: " + "; ".join(lines) + "."
-            old = "Кто родитель, а кто ребёнок, по одной паре не видно."
+            sentence = "Адкрытыя гіпотэзы: " + "; ".join(lines) + "."
+            old = "Хто з бацькоў, а хто дзіця, па адной пары не відаць."
             if old in text:
                 text = text.replace(old, sentence)
             else:
@@ -1126,14 +1126,14 @@ def _hypothesis_summary(
     if HALF_LABEL in labels:
         lines = _grand_lines(source, match, sexes, names)
         if lines:
-            text += " Если это дед или бабка, линия по cM не выбирается: " + "; ".join(lines) + "."
+            text += " Калі гэта дзед або баба, лінія па cM не выбіраецца: " + "; ".join(lines) + "."
     return text
 
 
 def _gen_note(gen: float | None) -> str:
     if gen is None:
         return ""
-    return f" Gen по GedMatch: {_num(gen)}."
+    return f" Gen паводле GedMatch: {_num(gen)}."
 
 
 def parent_hint_lines(measures: dict[tuple[str, str], tuple[float | None, float | None]]) -> list[str]:
@@ -1142,9 +1142,9 @@ def parent_hint_lines(measures: dict[tuple[str, str], tuple[float | None, float 
         child = group["child"]
         first, second = group["parents"]
         lines.append(
-            f"Набор {child} может быть ребёнком наборов {first} и {second}. "
-            f"Расстояние до каждого родителя — 1 поколение. "
-            f"Между {first} и {second} родственная связь не выводится."
+            f"Набор {child} можа быць дзіцем набораў {first} і {second}. "
+            f"Адлегласць да кожнага з бацькоў — 1 пакаленне. "
+            f"Паміж {first} і {second} роднасная сувязь не выводзіцца."
         )
     return lines
 
@@ -1172,13 +1172,13 @@ def forecast_pair(
     if as_parents is not None:
         child = as_parents["child"]
         if cm is None:
-            amount = "Общего cM между ними нет."
+            amount = "Агульных cM паміж імі няма."
         else:
-            amount = f"Общий cM {_num(cm)} для родства между ними мал."
+            amount = f"Агульны cM {_num(cm)} для сваяцтва паміж імі малы."
         summary = (
-            f"Между этими наборами родственная связь не выводится: "
-            f"это двое родителей набора {child}. {amount} "
-            f"Расстояние в поколениях до ребёнка: 1."
+            f"Паміж гэтымі наборамі роднасная сувязь не выводзіцца: "
+            f"гэта двое бацькоў набора {child}. {amount} "
+            f"Адлегласць у пакаленнях да дзіцяці: 1."
             f"{_gen_note(gen)}"
         )
         sex_line = _two_parents_sex_line(as_parents["parents"], child, sexes, names)
@@ -1215,21 +1215,21 @@ def forecast_pair(
         if directed:
             who = directed
         elif role == "parent":
-            who = "Этот набор — родитель, совпадение — ребёнок."
+            who = "Гэты набор — адзін з бацькоў, супадзенне — дзіця."
         else:
-            who = "Этот набор — ребёнок, совпадение — один из родителей."
+            who = "Гэты набор — дзіця, супадзенне — адзін з бацькоў."
         extra = ""
         if unique_others:
-            shown = " и ".join(unique_others)
+            shown = " і ".join(unique_others)
             if role == "parent":
-                pair_note = f"Этот набор и {shown} — двое родителей совпадения."
+                pair_note = f"Гэты набор і {shown} — двое бацькоў супадзення."
             else:
-                pair_note = f"Совпадение и {shown} — двое родителей этого набора."
+                pair_note = f"Супадзенне і {shown} — двое бацькоў гэтага набора."
             extra = (
-                f" Второй родитель — {shown}. {pair_note} "
-                "Между родителями родственная связь не выводится."
+                f" Другі з бацькоў — {shown}. {pair_note} "
+                "Паміж бацькамі роднасная сувязь не выводзіцца."
             )
-        summary = f"{who} Расстояние в поколениях: 1.{extra}{_gen_note(gen)}"
+        summary = f"{who} Адлегласць у пакаленнях: 1.{extra}{_gen_note(gen)}"
         other_words = []
         for other in unique_others:
             other_sex = _sex_of(sexes, other)
@@ -1252,7 +1252,7 @@ def forecast_pair(
     by_label = _generation_by_label(labels)
     distance = _single_distance(labels)
     if not labels and cm is None:
-        summary = "По этим наборам нет общего cM, прогноз родства не строится."
+        summary = "Па гэтых наборах няма агульных cM, прагноз сваяцтва не будуецца."
     else:
         summary = _hypothesis_summary(labels, source, match, sexes, names) + _gen_note(gen)
     return {
@@ -1476,7 +1476,7 @@ def kinship_form_options(
             {"value": f"{code}:R", "label": _assignment(right, elder_role, left, younger_role, names)}
         )
     for path, elder_role in GRAND_PATHS:
-        for sex, younger_role in (("f", "внучка"), ("m", "внук")):
+        for sex, younger_role in (("f", "унучка"), ("m", "унук")):
             code = f"{path}_{sex}"
             options.append(
                 {"value": f"{code}:L", "label": _assignment(left, elder_role, right, younger_role, names)}
@@ -1492,7 +1492,7 @@ def kinship_form_options(
             }
         )
     for code, phrase in _MUTUAL:
-        pair = f"{_kit_with_name(left, names)} и {_kit_with_name(right, names)}"
+        pair = f"{_kit_with_name(left, names)} і {_kit_with_name(right, names)}"
         options.append({"value": code, "label": f"{pair} — {phrase}"})
     return options
 
@@ -1542,10 +1542,10 @@ def _saved_choice(relation: str, parent_kit: str, source: str, match: str) -> st
 
 def _saved_sentence(relation: str, phrase: str, distance: int | None) -> str:
     if relation == "half":
-        return f"Сохранённая связь: {phrase}. Расстояние в поколениях: от 0 до 2."
+        return f"Захаваная сувязь: {phrase}. Адлегласць у пакаленнях: ад 0 да 2."
     if distance is None:
-        return f"Сохранённая связь: {phrase}."
-    return f"Сохранённая связь: {phrase}. Расстояние в поколениях: {distance}."
+        return f"Захаваная сувязь: {phrase}."
+    return f"Захаваная сувязь: {phrase}. Адлегласць у пакаленнях: {distance}."
 
 
 def apply_manual(
@@ -1595,14 +1595,14 @@ def stored_kinship_label(
     kit_low = kit_low.strip().upper()
     kit_high = kit_high.strip().upper()
     parent_kit = parent_kit.strip().upper()
-    pair = f"{_kit_with_name(kit_low, names)} и {_kit_with_name(kit_high, names)}"
+    pair = f"{_kit_with_name(kit_low, names)} і {_kit_with_name(kit_high, names)}"
     if relation in _PARENT_BY_CODE and parent_kit in (kit_low, kit_high):
         elder_role, younger_role = _PARENT_BY_CODE[relation]
         younger = kit_high if parent_kit == kit_low else kit_low
         return _assignment(parent_kit, elder_role, younger, younger_role, names)
     if relation == "parent" and parent_kit in (kit_low, kit_high):
         younger = kit_high if parent_kit == kit_low else kit_low
-        return _assignment(parent_kit, "родитель", younger, "ребёнок", names)
+        return _assignment(parent_kit, "адзін з бацькоў", younger, "дзіця", names)
     grand = _parse_stored_grand(relation)
     if grand is not None and parent_kit in (kit_low, kit_high):
         path, sex = grand
@@ -1611,7 +1611,7 @@ def stored_kinship_label(
     if _is_sib_code(relation):
         return _assignment(kit_low, _SIB_WORD[relation[4]], kit_high, _SIB_WORD[relation[5]], names)
     if relation == "sibling":
-        return f"{pair} — брат или сестра"
+        return f"{pair} — брат або сястра"
     if relation in _MUTUAL_PHRASE:
         return f"{pair} — {_MUTUAL_PHRASE[relation]}"
-    return f"{pair} — не родственники"
+    return f"{pair} — не сваякі"

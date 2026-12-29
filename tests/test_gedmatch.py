@@ -74,12 +74,12 @@ def test_parse_kit_owner_header():
 
 
 def test_relationship_labels_overlap():
-    assert "родитель или ребёнок" in relationship_labels(3000)
-    assert "брат или сестра" in relationship_labels(3000)
+    assert "адзін з бацькоў або дзіця" in relationship_labels(3000)
+    assert "брат або сястра" in relationship_labels(3000)
     assert relationship_labels(None) == []
     grand = relationship_labels(1700)
-    assert any("внук или внучка" in label for label in grand)
-    assert all("мать матери" not in label for label in grand)
+    assert any("унук або ўнучка" in label for label in grand)
+    assert all("маці маці" not in label for label in grand)
 
 
 def test_gedmatch_page_matches_tree_and_cluster(client):
@@ -111,24 +111,24 @@ def test_gedmatch_page_matches_tree_and_cluster(client):
         files={"file": ("one.html", HTML.encode(), "text/html")},
         follow_redirects=True,
     )
-    assert "Сохранено совпадений: 2." in uploaded.text
+    assert "Захавана супадзенняў: 2." in uploaded.text
     assert "gedmatch-table" not in uploaded.text
     assert "Anna Pashkevich" not in uploaded.text
-    assert "Показать таблицу" in uploaded.text
+    assert "Паказаць табліцу" in uploaded.text
     shown = client.get(f"/s/{space_id}/gedmatch?kit=BX7602122&show=1")
     assert "Anna Pashkevich" in shown.text
     assert "secret@example.com" not in uploaded.text
     assert "secret@example.com" not in shown.text
-    assert "кластер 1" in shown.text
+    assert "кластар 1" in shown.text
     assert "Иван Иванов" in shown.text
-    assert "двоюродный" in shown.text
+    assert "дваюрадны" in shown.text
     assert "gedmatch-table" in shown.text
     assert "gedmatch-link" in shown.text
-    assert "Источник" in shown.text
-    assert "Крупнейший сегмент" in shown.text
-    assert "Поколения" in shown.text
-    assert "Перекрытие" in shown.text
-    assert "Дата сравнения" in shown.text
+    assert "Крыніца" in shown.text
+    assert "Найбольшы сегмент" in shown.text
+    assert "Пакаленні" in shown.text
+    assert "Перакрыццё" in shown.text
+    assert "Дата параўнання" in shown.text
     assert "2026-09-20" in shown.text
     assert "В деревьях" not in shown.text
     assert "В кластерах" not in shown.text
@@ -311,7 +311,7 @@ def test_named_matrix_reuses_stored_hits(client):
         db.close()
     assert seeded == 1
     empty = client.post(f"/s/{space_id}/gedmatch/matrices", data={"name": "   "}, follow_redirects=True)
-    assert "Укажите имя матрицы." in empty.text
+    assert "Пазначце імя матрыцы." in empty.text
     made = client.post(
         f"/s/{space_id}/gedmatch/matrices",
         data={"name": "Вторая линия", "kit": "A1111111"},
@@ -323,7 +323,7 @@ def test_named_matrix_reuses_stored_hits(client):
         data={"name": "Вторая линия", "kit": "A1111111"},
         follow_redirects=True,
     )
-    assert "Матрица с таким именем уже есть." in duplicate.text
+    assert "Матрыца з такім імем ужо ёсць." in duplicate.text
     db = client.app.state.session_factory()
     try:
         after = db.scalar(select(func.count()).select_from(GedMatchHit).where(GedMatchHit.space_id == space_id))
@@ -479,11 +479,11 @@ def test_cluster_tree_places_branches_apart_and_skips_unlinked():
     assert not _path_hits(loose, scheme["paths"])
     loose_x = f"{loose['x'] + loose['w'] / 2:g}"
     assert all(loose_x not in path["d"].split() for path in scheme["paths"])
-    assert any(line["full"] == "Без дерева" for node in scheme["nodes"] for line in node["lines"])
+    assert any(line["full"] == "Без дрэва" for node in scheme["nodes"] for line in node["lines"])
 
 
 def _cluster_node(scheme: dict, label: str) -> dict:
-    title = f"Кластер {label}"
+    title = f"Кластар {label}"
     for node in scheme["nodes"]:
         if node["kind"] == "cluster" and any(line["full"] == title for line in node["lines"]):
             return node
@@ -538,16 +538,16 @@ def _add_owner(client, space_id: int, kit: str, name: str, email: str = "") -> N
 def test_parent_child_generation_distance_is_one():
     clear = forecast_pair({("AAAA1111", "CHLD1111"): (3600.0, 1.0)}, "AAAA1111", "CHLD1111")
     assert clear["generation_distance"] == 1
-    assert clear["labels"] == ["родитель или ребёнок"]
-    assert clear["generation_by_label"]["родитель или ребёнок"] == 1
-    assert "Расстояние в поколениях: 1." in clear["summary"]
+    assert clear["labels"] == ["адзін з бацькоў або дзіця"]
+    assert clear["generation_by_label"]["адзін з бацькоў або дзіця"] == 1
+    assert "Адлегласць у пакаленнях: 1." in clear["summary"]
 
     overlap = forecast_pair({("AAAA1111", "CHLD1111"): (3000.0, None)}, "AAAA1111", "CHLD1111")
     assert overlap["generation_distance"] is None
-    assert overlap["generation_by_label"]["родитель или ребёнок"] == 1
-    assert overlap["generation_by_label"]["брат или сестра"] == 0
-    assert "родитель или ребёнок" in overlap["labels"]
-    assert "брат или сестра" in overlap["labels"]
+    assert overlap["generation_by_label"]["адзін з бацькоў або дзіця"] == 1
+    assert overlap["generation_by_label"]["брат або сястра"] == 0
+    assert "адзін з бацькоў або дзіця" in overlap["labels"]
+    assert "брат або сястра" in overlap["labels"]
 
 
 def test_two_parents_do_not_gain_an_edge():
@@ -560,9 +560,9 @@ def test_two_parents_do_not_gain_an_edge():
     assert mother["generation_distance"] == 1
     assert mother["role"] == "parent"
     assert mother["child"] == "CHLD1111"
-    assert mother["labels"] == ["родитель или ребёнок"]
-    assert "брат или сестра" not in mother["labels"]
-    assert "двое родителей" in mother["summary"]
+    assert mother["labels"] == ["адзін з бацькоў або дзіця"]
+    assert "брат або сястра" not in mother["labels"]
+    assert "двое бацькоў" in mother["summary"]
 
     adults = forecast_pair(measures, "MOTHER01", "FATHER01")
     assert adults["kinship_edge"] is False
@@ -571,9 +571,9 @@ def test_two_parents_do_not_gain_an_edge():
     assert adults["parents"] == ("FATHER01", "MOTHER01")
     assert adults["labels"] == []
     assert adults["generation_distance"] is None
-    assert "двое родителей" in adults["summary"]
-    assert "родственная связь не выводится" in adults["summary"]
-    assert "брат или сестра" not in adults["summary"]
+    assert "двое бацькоў" in adults["summary"]
+    assert "роднасная сувязь не выводзіцца" in adults["summary"]
+    assert "брат або сястра" not in adults["summary"]
 
     missing = {
         ("MOTHER01", "CHLD1111"): (3400.0, None),
@@ -590,8 +590,8 @@ def test_two_parents_do_not_gain_an_edge():
         ("FATHER01", "MOTHER01"): (2600.0, None),
     }
     still_open = forecast_pair(siblings, "MOTHER01", "CHLD1111")
-    assert "родитель или ребёнок" in still_open["labels"]
-    assert "брат или сестра" in still_open["labels"]
+    assert "адзін з бацькоў або дзіця" in still_open["labels"]
+    assert "брат або сястра" in still_open["labels"]
     assert forecast_pair(siblings, "MOTHER01", "FATHER01")["role"] != "two_parents"
 
 
@@ -600,7 +600,7 @@ def test_manual_link_overrides_cm_hypothesis():
     merged = apply_manual(forecast, "mo_d", "AAAA1111", "AAAA1111", "BBBB2222")
     assert merged["conclusion_relation"] == "mo_d"
     assert merged["generation_distance"] == 1
-    assert "AAAA1111 — мать, BBBB2222 — дочь" in merged["saved_sentence"]
+    assert "AAAA1111 — маці, BBBB2222 — дачка" in merged["saved_sentence"]
     named = apply_manual(
         forecast,
         "mo_d",
@@ -609,27 +609,27 @@ def test_manual_link_overrides_cm_hypothesis():
         "BBBB2222",
         {"AAAA1111": "Мария", "BBBB2222": "   "},
     )
-    assert "AAAA1111 (Мария) — мать, BBBB2222 — дочь" in named["saved_sentence"]
+    assert "AAAA1111 (Мария) — маці, BBBB2222 — дачка" in named["saved_sentence"]
     assert "()" not in named["saved_sentence"]
     labels = [
         item["label"]
         for item in kinship_form_options("AAAA1111", "BBBB2222", {"AAAA1111": "Мария"})
     ]
-    assert "AAAA1111 (Мария) — мать, BBBB2222 — дочь" in labels
-    assert "BBBB2222 — мать, AAAA1111 (Мария) — сын" in labels
-    assert "AAAA1111 (Мария) и BBBB2222 — не родственники" in labels
+    assert "AAAA1111 (Мария) — маці, BBBB2222 — дачка" in labels
+    assert "BBBB2222 — маці, AAAA1111 (Мария) — сын" in labels
+    assert "AAAA1111 (Мария) і BBBB2222 — не сваякі" in labels
     bare = [item["label"] for item in kinship_form_options("AAAA1111", "BBBB2222")]
-    assert "AAAA1111 — мать, BBBB2222 — дочь" in bare
+    assert "AAAA1111 — маці, BBBB2222 — дачка" in bare
     assert "()" not in "".join(bare)
     assert merged["hypothesis"]["generation_distance"] is None
-    assert "брат или сестра" in merged["hypothesis"]["labels"]
-    assert "родитель или ребёнок" in merged["hypothesis"]["labels"]
+    assert "брат або сястра" in merged["hypothesis"]["labels"]
+    assert "адзін з бацькоў або дзіця" in merged["hypothesis"]["labels"]
     assert merged["hypothesis"]["summary"] == forecast["summary"]
     grand = forecast_pair({("GMOTHER1", "GCHILD01"): (1700.0, None)}, "GMOTHER1", "GCHILD01")
     saved = apply_manual(grand, "gp_mm_f", "GMOTHER1", "GMOTHER1", "GCHILD01")
     assert saved["generation_distance"] == 2
-    assert "GMOTHER1 — бабушка (мать матери), GCHILD01 — внучка" in saved["saved_sentence"]
-    assert "мать матери" not in saved["hypothesis"]["summary"]
+    assert "GMOTHER1 — бабуля (маці маці), GCHILD01 — унучка" in saved["saved_sentence"]
+    assert "маці маці" not in saved["hypothesis"]["summary"]
 
 
 def test_only_kinship_editor_can_change_links(client):
@@ -656,12 +656,12 @@ def test_only_kinship_editor_can_change_links(client):
 
     denied = client.get(child_url)
     assert denied.status_code == 200
-    assert "Сохранить связь" not in denied.text
+    assert "Захаваць сувязь" not in denied.text
     assert 'action="/s/' + str(space_id) + '/gedmatch/kinship"' not in denied.text
-    assert "Расстояние в поколениях: 1." in denied.text
-    assert "двое родителей" in denied.text
-    assert "MOTHER01 (Мария) — мать, CHLD1111 (Анна) — дочь" in denied.text
-    assert "CHLD1111 (Анна) — мать" not in denied.text
+    assert "Адлегласць у пакаленнях: 1." in denied.text
+    assert "двое бацькоў" in denied.text
+    assert "MOTHER01 (Мария) — маці, CHLD1111 (Анна) — дачка" in denied.text
+    assert "CHLD1111 (Анна) — маці" not in denied.text
     assert KINSHIP_EDITOR_EMAIL not in denied.text
     assert " кит" not in denied.text
     assert "китов" not in denied.text
@@ -672,35 +672,35 @@ def test_only_kinship_editor_can_change_links(client):
     db.close()
 
     clusters = client.get(f"/s/{space_id}/gedmatch/clusters")
-    assert "Набор CHLD1111 может быть ребёнком наборов FATHER01 и MOTHER01." in clusters.text
-    assert "родственная связь не выводится" in clusters.text
+    assert "Набор CHLD1111 можа быць дзіцем набораў FATHER01 і MOTHER01." in clusters.text
+    assert "роднасная сувязь не выводзіцца" in clusters.text
     adults = client.get(adults_url)
     assert adults.status_code == 200
-    assert "двое родителей набора CHLD1111" in adults.text
-    assert "родственная связь не выводится" in adults.text
-    assert "CHLD1111 (Анна) — дочь" in adults.text
-    assert "MOTHER01 (Мария) — мать" in adults.text
-    assert "FATHER01 — отец" not in adults.text
-    assert "Сохранить связь" not in adults.text
+    assert "двое бацькоў набора CHLD1111" in adults.text
+    assert "роднасная сувязь не выводзіцца" in adults.text
+    assert "CHLD1111 (Анна) — дачка" in adults.text
+    assert "MOTHER01 (Мария) — маці" in adults.text
+    assert "FATHER01 — бацька" not in adults.text
+    assert "Захаваць сувязь" not in adults.text
 
     _set_email(client, "admin", KINSHIP_EDITOR_EMAIL)
     editor = client.get(child_url)
-    assert "Сохранить связь" in editor.text
+    assert "Захаваць сувязь" in editor.text
     mother = "MOTHER01 (Мария)"
     child = "CHLD1111 (Анна)"
-    assert f"{mother} — мать, {child} — дочь" in editor.text
-    assert f"{child} — мать, {mother} — сын" in editor.text
+    assert f"{mother} — маці, {child} — дачка" in editor.text
+    assert f"{child} — маці, {mother} — сын" in editor.text
     assert "()" not in editor.text
     assert KINSHIP_EDITOR_EMAIL not in editor.text
     assert "hidden@example.com" not in editor.text
     saved = client.post(f"/s/{space_id}/gedmatch/kinship", data=form, follow_redirects=True)
-    assert "Связь сохранена." in saved.text
-    assert f"Сохранённая связь: {mother} — мать, {child} — дочь. Расстояние в поколениях: 1." in saved.text
-    assert "Гипотеза по cM:" in saved.text
-    assert "Расстояние в поколениях: 1." in saved.text
+    assert "Сувязь захавана." in saved.text
+    assert f"Захаваная сувязь: {mother} — маці, {child} — дачка. Адлегласць у пакаленнях: 1." in saved.text
+    assert "Гіпотэза паводле cM:" in saved.text
+    assert "Адлегласць у пакаленнях: 1." in saved.text
     listed = client.get(f"/s/{space_id}/gedmatch")
-    assert "Родственные связи" in listed.text
-    assert f"{mother} — мать, {child} — дочь" in listed.text
+    assert "Роднасныя сувязі" in listed.text
+    assert f"{mother} — маці, {child} — дачка" in listed.text
     assert "hidden@example.com" not in listed.text
 
     updated = client.post(
@@ -708,9 +708,9 @@ def test_only_kinship_editor_can_change_links(client):
         data={"source_kit": "MOTHER01", "match_kit": "CHLD1111", "relation": "unrelated"},
         follow_redirects=True,
     )
-    assert f"Сохранённая связь: {child} и {mother} — не родственники." in updated.text
-    assert "Гипотеза по cM:" in updated.text
-    assert "Расстояние в поколениях: 1." in updated.text
+    assert f"Захаваная сувязь: {child} і {mother} — не сваякі." in updated.text
+    assert "Гіпотэза паводле cM:" in updated.text
+    assert "Адлегласць у пакаленнях: 1." in updated.text
     db = client.app.state.session_factory()
     rows = list(db.scalars(select(GedMatchKinship).where(GedMatchKinship.space_id == space_id)))
     assert len(rows) == 1
@@ -722,10 +722,10 @@ def test_only_kinship_editor_can_change_links(client):
     login(client, "anna", "password123")
     viewer = client.get(child_url)
     assert viewer.status_code == 200
-    assert "Сохранить связь" not in viewer.text
+    assert "Захаваць сувязь" not in viewer.text
     assert 'name="relation"' not in viewer.text
-    assert f"Сохранённая связь: {child} и {mother} — не родственники." in viewer.text
-    assert "Гипотеза по cM:" in viewer.text
+    assert f"Захаваная сувязь: {child} і {mother} — не сваякі." in viewer.text
+    assert "Гіпотэза паводле cM:" in viewer.text
     assert KINSHIP_EDITOR_EMAIL not in viewer.text
     again = client.post(f"/s/{space_id}/gedmatch/kinship", data=form, follow_redirects=False)
     assert again.status_code == 403
@@ -746,8 +746,8 @@ def test_only_kinship_editor_can_change_links(client):
         data={"source_kit": "MOTHER01", "match_kit": "CHLD1111"},
         follow_redirects=True,
     )
-    assert "Связь удалена." in gone.text
-    assert "Сохранённая связь" not in gone.text
+    assert "Сувязь выдалена." in gone.text
+    assert "Захаваная сувязь" not in gone.text
     db = client.app.state.session_factory()
     assert db.scalar(select(func.count()).select_from(GedMatchKinship)) == 0
     db.close()
@@ -779,11 +779,11 @@ def test_female_and_male_parent_child_keeps_two_hypotheses():
         names={"AAAA1111": "Elena", "BBBB2222": "Ivan"},
     )
     summary = forecast["summary"]
-    assert "AAAA1111 (Elena) — мать, BBBB2222 (Ivan) — сын" in summary
-    assert "BBBB2222 (Ivan) — отец, AAAA1111 (Elena) — дочь" in summary
-    assert "AAAA1111 (Elena) — мать, BBBB2222 (Ivan) — дочь" not in summary
-    assert "BBBB2222 (Ivan) — отец, AAAA1111 (Elena) — сын" not in summary
-    assert "Расстояние в поколениях: 1." in summary
+    assert "AAAA1111 (Elena) — маці, BBBB2222 (Ivan) — сын" in summary
+    assert "BBBB2222 (Ivan) — бацька, AAAA1111 (Elena) — дачка" in summary
+    assert "AAAA1111 (Elena) — маці, BBBB2222 (Ivan) — дачка" not in summary
+    assert "BBBB2222 (Ivan) — бацька, AAAA1111 (Elena) — сын" not in summary
+    assert "Адлегласць у пакаленнях: 1." in summary
 
 
 def test_known_females_yield_mother_and_daughter():
@@ -793,8 +793,8 @@ def test_known_females_yield_mother_and_daughter():
         "GIRL0001",
         sexes={"MAMA0001": "f", "GIRL0001": "f"},
     )
-    assert "MAMA0001 — мать, GIRL0001 — дочь" in plain["summary"]
-    assert "GIRL0001 — мать, MAMA0001 — дочь" in plain["summary"]
+    assert "MAMA0001 — маці, GIRL0001 — дачка" in plain["summary"]
+    assert "GIRL0001 — маці, MAMA0001 — дачка" in plain["summary"]
     assert "сын" not in plain["summary"]
 
     measures = {
@@ -804,8 +804,8 @@ def test_known_females_yield_mother_and_daughter():
     }
     sexes = {"MOTHER01": "f", "FATHER01": "m", "GIRL0001": "f"}
     mother = forecast_pair(measures, "MOTHER01", "GIRL0001", sexes)
-    assert "MOTHER01 — мать, GIRL0001 — дочь" in mother["summary"]
-    assert "GIRL0001 — мать" not in mother["summary"]
+    assert "MOTHER01 — маці, GIRL0001 — дачка" in mother["summary"]
+    assert "GIRL0001 — маці" not in mother["summary"]
     assert "сын" not in mother["summary"]
 
 
@@ -825,11 +825,11 @@ def test_unknown_or_ambiguous_sex_is_not_invented():
         "NINA0001",
         sexes=sexes,
     )
-    assert "ALEX0001 — отец" not in mixed["summary"]
-    assert "ALEX0001 — мать" not in mixed["summary"]
+    assert "ALEX0001 — бацька" not in mixed["summary"]
+    assert "ALEX0001 — маці" not in mixed["summary"]
     assert "ALEX0001 — сын" not in mixed["summary"]
-    assert "ALEX0001 — дочь" not in mixed["summary"]
-    assert "NINA0001 — мать" in mixed["summary"] or "NINA0001 — дочь" in mixed["summary"]
+    assert "ALEX0001 — дачка" not in mixed["summary"]
+    assert "NINA0001 — маці" in mixed["summary"] or "NINA0001 — дачка" in mixed["summary"]
 
 
 def test_grandparent_line_is_not_chosen_without_x_dna():
@@ -843,9 +843,9 @@ def test_grandparent_line_is_not_chosen_without_x_dna():
     for lineage in ("мать матери", "мать отца", "отец матери", "отец отца"):
         assert lineage not in summary
     assert "сёстры" in summary
-    assert "ELENA001 — бабушка, NINA0001 — внучка" in summary
-    assert "NINA0001 — бабушка, ELENA001 — внучка" in summary
-    assert "дедушка" not in summary
+    assert "ELENA001 — бабуля, NINA0001 — унучка" in summary
+    assert "NINA0001 — бабуля, ELENA001 — унучка" in summary
+    assert "дзядуля" not in summary
     assert len(forecast["labels"]) > 1
 
 
@@ -858,19 +858,19 @@ def test_sexed_parents_of_a_child_are_not_linked():
     girl = {"MOTHER01": "f", "FATHER01": "m", "CHILD001": "f"}
     mother = forecast_pair(measures, "MOTHER01", "CHILD001", girl)
     assert mother["kinship_edge"] is True
-    assert "MOTHER01 — мать, CHILD001 — дочь" in mother["summary"]
-    assert "FATHER01 — отец" in mother["summary"]
+    assert "MOTHER01 — маці, CHILD001 — дачка" in mother["summary"]
+    assert "FATHER01 — бацька" in mother["summary"]
     adults = forecast_pair(measures, "MOTHER01", "FATHER01", girl)
     assert adults["kinship_edge"] is False
     assert adults["role"] == "two_parents"
     assert adults["labels"] == []
-    assert "MOTHER01 — мать" in adults["summary"]
-    assert "FATHER01 — отец" in adults["summary"]
-    assert "CHILD001 — дочь" in adults["summary"]
-    assert "родственная связь не выводится" in adults["summary"]
+    assert "MOTHER01 — маці" in adults["summary"]
+    assert "FATHER01 — бацька" in adults["summary"]
+    assert "CHILD001 — дачка" in adults["summary"]
+    assert "роднасная сувязь не выводзіцца" in adults["summary"]
     boy = {"MOTHER01": "f", "FATHER01": "m", "CHILD001": "m"}
     son = forecast_pair(measures, "FATHER01", "CHILD001", boy)
-    assert "FATHER01 — отец, CHILD001 — сын" in son["summary"]
+    assert "FATHER01 — бацька, CHILD001 — сын" in son["summary"]
     assert forecast_pair(measures, "MOTHER01", "FATHER01", boy)["kinship_edge"] is False
 
 
@@ -882,8 +882,8 @@ def test_manual_link_stays_when_sex_forecast_differs():
         sexes={"AAAA1111": "f", "BBBB2222": "m"},
     )
     merged = apply_manual(forecast, "mo_d", "AAAA1111", "AAAA1111", "BBBB2222")
-    assert "AAAA1111 — мать, BBBB2222 — дочь" in merged["saved_sentence"]
-    assert "AAAA1111 — мать, BBBB2222 — сын" in merged["hypothesis"]["summary"]
+    assert "AAAA1111 — маці, BBBB2222 — дачка" in merged["saved_sentence"]
+    assert "AAAA1111 — маці, BBBB2222 — сын" in merged["hypothesis"]["summary"]
     assert merged["hypothesis"]["summary"] == forecast["summary"]
 
 

@@ -19,10 +19,10 @@ def layout_cluster_tree(groups: list[dict], root_name: str) -> dict:
     for group in groups:
         members = group["members"]
         cluster_lines = [
-            ("tree-cluster", 15, f"Кластер {group['label']}", f"Кластер {group['label']}"),
+            ("tree-cluster", 15, f"Кластар {group['label']}", f"Кластар {group['label']}"),
             ("tree-meta", 13, _people_count(len(members)), _people_count(len(members))),
         ]
-        nodes = [_node("cluster", x, cluster_top, COL_W, cluster_lines, f"Кластер {group['label']}, {len(members)}")]
+        nodes = [_node("cluster", x, cluster_top, COL_W, cluster_lines, f"Кластар {group['label']}, {len(members)}")]
         y = nodes[0]["y"] + nodes[0]["h"] + STACK_GAP
         previous = nodes[0]
         for member in members:
@@ -41,11 +41,11 @@ def layout_cluster_tree(groups: list[dict], root_name: str) -> dict:
         x += COL_W + GAP
 
     root_lines = [
-        ("tree-strong", 16, "Тестируемый", "Тестируемый"),
+        ("tree-strong", 16, "Тэставаны", "Тэставаны"),
         ("tree-meta", 14, _clip(root_name, 34), root_name),
-        ("tree-note", 13, "корень схемы, не имя предка", "корень схемы, не имя предка"),
+        ("tree-note", 13, "корань схемы, не імя продка", "корань схемы, не імя продка"),
     ]
-    root = _node("root", PAD, PAD, ROOT_W, root_lines, f"Тестируемый, {root_name}")
+    root = _node("root", PAD, PAD, ROOT_W, root_lines, f"Тэставаны, {root_name}")
     root_cx = root["x"] + root["w"] / 2
     root_bottom = root["y"] + root["h"]
     bus_y = root_bottom + BUS_DROP
@@ -81,11 +81,11 @@ def layout_branches(root_name: str, branches: list[dict]) -> dict:
         PAD,
         ROOT_W,
         [
-            ("tree-strong", 16, "Тестируемый", "Тестируемый"),
+            ("tree-strong", 16, "Тэставаны", "Тэставаны"),
             ("tree-meta", 14, _clip(root_name, 34), root_name),
-            ("tree-note", 13, "корень схемы, не имя предка", "корень схемы, не имя предка"),
+            ("tree-note", 13, "корань схемы, не імя продка", "корань схемы, не імя продка"),
         ],
-        f"Тестируемый, {root_name}",
+        f"Тэставаны, {root_name}",
     )
     branch_h = max(_height([(line[0], line[1]) for line in branch["lines"]]) for branch in branches)
     branch_y = root["y"] + root["h"] + BUS_DROP + BUS_GAP
@@ -167,7 +167,7 @@ def layout_self_sides(self_name: str, sides: list[dict]) -> dict:
         [
             ("tree-strong", 16, "Вы", "Вы"),
             ("tree-meta", 14, _clip(self_name, 34), self_name),
-            ("tree-note", 13, "корень схемы, не имя предка", "корень схемы, не имя предка"),
+            ("tree-note", 13, "корань схемы, не імя продка", "корань схемы, не імя продка"),
         ],
         f"Вы, {self_name}",
     )
@@ -279,11 +279,11 @@ def _height(lines: list[tuple]) -> float:
 
 def _people_count(count: int) -> str:
     if count % 10 == 1 and count % 100 != 11:
-        word = "человек"
+        word = "чалавек"
     elif count % 10 in (2, 3, 4) and count % 100 not in (12, 13, 14):
-        word = "человека"
+        word = "чалавекі"
     else:
-        word = "человек"
+        word = "чалавек"
     return f"{count} {word}"
 
 

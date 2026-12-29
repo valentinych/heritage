@@ -1,8 +1,8 @@
 {% extends "base.html" %}
-{% block title %}Распознать PDF — Наследие{% endblock %}
+{% block title %}Распазнаць PDF — Спадчына{% endblock %}
 {% block body %}
-<h1>Распознать PDF</h1>
-<p class="help">Загрузите один PDF до 50 МБ. После распознавания сверьте таблицу со страницами и сохраните её.</p>
+<h1>Распазнаць PDF</h1>
+<p class="help">Загрузіце адзін PDF да 50 МБ. Пасля распазнавання зверце табліцу са старонкамі і захавайце яе.</p>
 {% if error %}
 <p id="pdf-error" class="flash flash-error" role="alert">{{ error }}</p>
 {% endif %}
@@ -10,17 +10,17 @@
   <label class="file-label">PDF
     <input type="file" name="pdf" accept="application/pdf,.pdf" required {% if error %}aria-invalid="true" aria-describedby="pdf-error"{% endif %}>
   </label>
-  <button class="button-primary" type="submit">Распознать</button>
+  <button class="button-primary" type="submit">Распазнаць</button>
 </form>
-<h2>Сохранённые таблицы</h2>
+<h2>Захаваныя табліцы</h2>
 {% if history %}
 <div class="table-wrap">
   <table>
     <thead>
       <tr>
-        <th scope="col">Название</th>
+        <th scope="col">Назва</th>
         <th scope="col">Дата</th>
-        <th scope="col">Страницы</th>
+        <th scope="col">Старонкі</th>
       </tr>
     </thead>
     <tbody>
@@ -35,6 +35,6 @@
   </table>
 </div>
 {% else %}
-<p class="muted">Сохранённых таблиц пока нет. Загрузите PDF, чтобы начать.</p>
+<p class="muted">Захаваных табліц пакуль няма. Загрузіце PDF, каб пачаць.</p>
 {% endif %}
 {% endblock %}

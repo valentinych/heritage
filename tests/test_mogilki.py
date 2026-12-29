@@ -118,17 +118,17 @@ def test_mogilki_logout_keeps_heritage_session(client):
 def test_my_objects_layer_is_private_cemeteries(client):
     anonymous = client.get("/mogilki")
     assert anonymous.status_code == 200
-    assert "Мои объекты" not in anonymous.text
+    assert "Мае аб’екты" not in anonymous.text
     assert 'action="/mogilki/mine"' not in anonymous.text
 
     client.post("/mogilki", data={"password": "test-graves-password"}, follow_redirects=False)
     opened = client.get("/mogilki")
     assert opened.status_code == 200
-    assert "Мои объекты" not in opened.text
+    assert "Мае аб’екты" not in opened.text
     assert 'action="/mogilki/mine"' not in opened.text
     anon_map = client.get("/mogilki/map")
     assert anon_map.status_code == 200
-    assert "Мои объекты" not in anon_map.text
+    assert "Мае аб’екты" not in anon_map.text
     assert all(item.get("id") != "mine" for item in anon_map.json()["layers"])
     ignored = client.post("/mogilki/mine", data={"cemetery": "валевка"}, follow_redirects=False)
     assert ignored.status_code == 303
@@ -148,20 +148,20 @@ def test_my_objects_layer_is_private_cemeteries(client):
         db.close()
 
     locked = client.get("/mogilki")
-    assert "Мои объекты" not in locked.text
+    assert "Мае аб’екты" not in locked.text
     assert "hidden@example.com" not in locked.text
     denied = client.get("/mogilki/map")
     assert denied.status_code == 401
-    assert "Мои объекты" not in denied.text
+    assert "Мае аб’екты" not in denied.text
     blocked = client.post("/mogilki/mine", data={"cemetery": "валевка"}, follow_redirects=False)
     assert blocked.status_code == 303
 
     client.post("/mogilki", data={"password": "test-graves-password"}, follow_redirects=False)
     empty = client.get("/mogilki")
-    assert "Мои объекты" in empty.text
+    assert "Мае аб’екты" in empty.text
     assert _object_names(empty.text) == []
     assert 'action="/mogilki/mine"' in empty.text
-    assert ">Добавить</button>" in empty.text
+    assert ">Дадаць</button>" in empty.text
     assert '<option value="валевка">Валевка</option>' in empty.text
     assert "hidden@example.com" not in empty.text
     assert "script-src 'self'" in empty.headers["content-security-policy"]
@@ -178,7 +178,7 @@ def test_my_objects_layer_is_private_cemeteries(client):
 
     payload = client.get("/mogilki/map")
     assert payload.status_code == 200
-    mine = next(item for item in payload.json()["layers"] if item["name"] == "Мои объекты")
+    mine = next(item for item in payload.json()["layers"] if item["name"] == "Мае аб’екты")
     assert mine["id"] == "mine"
     assert mine["names"] == ["Валевка"]
     assert "email" not in mine
@@ -199,7 +199,7 @@ def test_my_objects_layer_is_private_cemeteries(client):
     assert second.status_code == 303
     client.post("/mogilki", data={"password": "test-graves-password"}, follow_redirects=False)
     other = client.get("/mogilki")
-    assert "Мои объекты" in other.text
+    assert "Мае аб’екты" in other.text
     assert _object_names(other.text) == []
     assert '<option value="валевка">Валевка</option>' in other.text
     other_map = client.get("/mogilki/map")

@@ -76,9 +76,9 @@ def normalize_email(value: str) -> str | None:
 
 def password_error(password: str) -> str | None:
     if len(password) < 8:
-        return "Пароль короче 8 символов."
+        return "Пароль карацейшы за 8 знакаў."
     if len(password) > 200:
-        return "Пароль слишком длинный."
+        return "Пароль занадта доўгі."
     return None
 
 

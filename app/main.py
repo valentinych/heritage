@@ -56,7 +56,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             start_novogrudok_cache(app)
         yield
 
-    app = FastAPI(title="Наследие", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+    app = FastAPI(title="Спадчына", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
     engine = make_engine(settings.data_dir / "heritage.db")
     app.state.settings = settings
     app.state.engine = engine
@@ -105,9 +105,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.exception_handler(StarletteHTTPException)
     async def http_error(request, exc: StarletteHTTPException):
         if exc.status_code != 404:
-            detail = exc.detail if isinstance(exc.detail, (str, dict, list)) else "Ошибка"
+            detail = exc.detail if isinstance(exc.detail, (str, dict, list)) else "Памылка"
             return JSONResponse({"detail": detail}, status_code=exc.status_code)
-        message = exc.detail if isinstance(exc.detail, str) else "Страница не найдена."
+        message = exc.detail if isinstance(exc.detail, str) else "Старонка не знойдзена."
         db = request.app.state.session_factory()
         try:
             user, spaces = load_session(request, db)
@@ -119,7 +119,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             status_code=404,
             user=user,
             spaces=spaces,
-            title="Не найдено",
+            title="Не знойдзена",
             message=message,
         )
 

@@ -25,9 +25,9 @@
   }
 
   const MARKER_LEVEL = {
-    "vesi-dot-red": "нет сведений",
-    "vesi-dot-yellow": "мало сведений",
-    "vesi-dot-green": "есть сведения",
+    "vesi-dot-red": "няма звестак",
+    "vesi-dot-yellow": "мала звестак",
+    "vesi-dot-green": "ёсць звесткі",
   };
 
   function markerLevel(settlement) {
@@ -54,10 +54,10 @@
     const word = document.createElement("span");
     if (artifact.kind === "parish") {
       mark.textContent = "⛪";
-      word.textContent = "парафия";
+      word.textContent = "парафія";
     } else {
       mark.textContent = "🪦";
-      word.textContent = "кладбище";
+      word.textContent = "могілкі";
     }
     kind.append(mark, word);
     return kind;
@@ -80,7 +80,7 @@
       let text = act.label || "";
       if (act.years) text += ", " + act.years;
       if (act.records !== null && act.records !== undefined && act.records !== "") {
-        text += ", записей " + act.records;
+        text += ", запісаў " + act.records;
       }
       line.textContent = text;
     });
@@ -102,14 +102,14 @@
       const archive = [doc.archive, doc.fod].filter(Boolean).join(" ");
       if (archive) parts.push(archive);
       if (doc.archive_name) parts.push(doc.archive_name);
-      if (doc.digitized) parts.push("оцифровано");
-      if (doc.rejected) parts.push("отказано в выдаче");
+      if (doc.digitized) parts.push("алічбавана");
+      if (doc.rejected) parts.push("адмоўлена ў выдачы");
       line.append(document.createTextNode(parts.join(", ")));
       if (typeof doc.url === "string" && doc.url.indexOf("https://") === 0) {
         const link = document.createElement("a");
         link.href = doc.url;
         link.rel = "noopener noreferrer";
-        link.textContent = "снимки";
+        link.textContent = "здымкі";
         line.append(document.createTextNode(" "), link);
       }
     });
@@ -121,7 +121,7 @@
     if (place) appendNote(item, place);
     if (artifact.atd && artifact.atd.length) appendNote(item, artifact.atd.join(", "));
     if (artifact.served && artifact.served.length) {
-      appendNote(item, "Населённые пункты");
+      appendNote(item, "Населеныя пункты");
       appendLines(item, artifact.served, function (line, name) {
         line.textContent = name;
       });
@@ -132,7 +132,7 @@
 
   function showArtifacts(settlement, moveFocus) {
     artifactList.replaceChildren();
-    artifactHeading.textContent = "Артефакты, " + settlement.name;
+    artifactHeading.textContent = "Артэфакты, " + settlement.name;
     settlement.artifacts.forEach(function (artifact) {
       const item = document.createElement("li");
       item.className = "vesi-artifact";
@@ -154,7 +154,7 @@
       if (artifact.kind === "parish" && artifact.rite) {
         const rite = document.createElement("span");
         rite.className = "vesi-rite";
-        rite.textContent = "обряд " + artifact.rite;
+        rite.textContent = "абрад " + artifact.rite;
         main.append(rite);
       }
       const status = document.createElement("span");
@@ -171,7 +171,7 @@
       artifactList.append(item);
     });
     const count = settlement.artifacts.length;
-    artifactStatus.textContent = settlement.name + ". Артефактов: " + count + ".";
+    artifactStatus.textContent = settlement.name + ". Артэфактаў: " + count + ".";
     if (moveFocus) artifactHeading.focus();
   }
 
@@ -203,7 +203,7 @@
     const needle = fold(query.value).trim();
     if (needle.length < 2) {
       findResults.replaceChildren();
-      findStatus.textContent = needle ? "Введите ещё букву." : "";
+      findStatus.textContent = needle ? "Увядзіце яшчэ літару." : "";
       return;
     }
     const found = settlements.filter(function (settlement) {
@@ -211,12 +211,12 @@
     });
     showMatches(found.slice(0, LIMIT));
     if (!found.length) {
-      findStatus.textContent = "Ничего не найдено.";
+      findStatus.textContent = "Нічога не знойдзена.";
       return;
     }
     findStatus.textContent = found.length > LIMIT
-      ? "Показано " + LIMIT + " из " + found.length + "."
-      : "Найдено: " + found.length + ".";
+      ? "Паказана " + LIMIT + " з " + found.length + "."
+      : "Знойдзена: " + found.length + ".";
   }
 
   function draw(data) {
@@ -286,6 +286,6 @@
     if (!response.ok) throw new Error("data");
     return response.json();
   }).then(draw).catch(function () {
-    artifactStatus.textContent = "Не удалось загрузить карту.";
+    artifactStatus.textContent = "Не ўдалося загрузіць мапу.";
   });
 })();

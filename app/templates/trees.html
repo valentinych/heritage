@@ -1,7 +1,7 @@
 {% extends "base.html" %}
-{% block title %}Деревья — Наследие{% endblock %}
+{% block title %}Дрэвы — Спадчына{% endblock %}
 {% block body %}
-<h1>Деревья</h1>
+<h1>Дрэвы</h1>
 {% if error %}
 <p id="tree-error" class="flash flash-error" role="alert">{{ error }}</p>
 {% endif %}
@@ -9,8 +9,8 @@
   <label class="field">Файл GEDCOM
     <input type="file" name="file" accept=".ged,.gedcom" required {% if error %}aria-invalid="true" aria-describedby="tree-error"{% else %}aria-describedby="gedcom-help"{% endif %}>
   </label>
-  <p class="help" id="gedcom-help">Экспорт дерева из MyHeritage, файл .ged или .gedcom.</p>
-  <button class="button-primary" type="submit">Загрузить GEDCOM</button>
+  <p class="help" id="gedcom-help">Экспарт дрэва з MyHeritage, файл .ged або .gedcom.</p>
+  <button class="button-primary" type="submit">Загрузіць GEDCOM</button>
 </form>
 {% if trees %}
 <div class="table-wrap">
@@ -18,8 +18,8 @@
     <thead>
       <tr>
         <th scope="col">Файл</th>
-        <th scope="col" class="num">Люди</th>
-        <th scope="col">Загружено</th>
+        <th scope="col" class="num">Людзі</th>
+        <th scope="col">Загружана</th>
       </tr>
     </thead>
     <tbody>
@@ -34,6 +34,6 @@
   </table>
 </div>
 {% else %}
-<p>Пока нет деревьев. Загрузите файл GEDCOM из MyHeritage.</p>
+<p>Пакуль няма дрэў. Загрузіце файл GEDCOM з MyHeritage.</p>
 {% endif %}
 {% endblock %}

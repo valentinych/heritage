@@ -20,13 +20,13 @@ from app.models import User
 from app.templating import redirect, render
 from app.util import utcnow
 
-_USERNAME_ERROR = "Имя может содержать буквы, цифры, точку, _ и -. Длина от 2 до 64."
-_DUPLICATE_USERNAME = "Такое имя уже занято."
-_EMAIL_ERROR = "Укажите почту вида name@example.com."
-_DUPLICATE_EMAIL = "Эта почта уже привязана к другой учётной записи."
-_RESET_MISMATCH = "Имя и почта не совпадают."
-_KIT_ERROR = "Укажите номер KIT вида LK9797012."
-_DUPLICATE_KIT = "Этот номер KIT уже привязан к другой учётной записи."
+_USERNAME_ERROR = "Імя можа змяшчаць літары, лічбы, кропку, _ і -. Даўжыня ад 2 да 64."
+_DUPLICATE_USERNAME = "Такое імя ўжо занята."
+_EMAIL_ERROR = "Пазначце пошту выгляду name@example.com."
+_DUPLICATE_EMAIL = "Гэта пошта ўжо прывязана да іншага ўліковага запісу."
+_RESET_MISMATCH = "Імя і пошта не супадаюць."
+_KIT_ERROR = "Пазначце нумар KIT выгляду LK9797012."
+_DUPLICATE_KIT = "Гэты нумар KIT ужо прывязаны да іншага ўліковага запісу."
 
 router = APIRouter()
 
@@ -62,7 +62,7 @@ def login_submit(
             status_code=429,
             user=None,
             setup_needed=False,
-            error="Слишком много попыток. Подождите и попробуйте снова.",
+            error="Занадта шмат спроб. Пачакайце і паспрабуйце яшчэ раз.",
         )
     user = db.scalar(select(User).where(User.username == username.strip()))
     if user is not None and user.must_set_password:
@@ -82,7 +82,7 @@ def login_submit(
             status_code=401,
             user=None,
             setup_needed=False,
-            error="Неверное имя или пароль.",
+            error="Няправільнае імя або пароль.",
         )
     guard.clear(key)
     request.session.clear()
@@ -103,7 +103,7 @@ def choose_password(
         return redirect(request, "/login")
     error = password_error(password)
     if error is None and password != password_repeat:
-        error = "Пароли не совпадают."
+        error = "Паролі не супадаюць."
     if error:
         return render(
             request,
@@ -305,7 +305,7 @@ def account_save(
             profile_error=_DUPLICATE_USERNAME,
             status_code=400,
         )
-    return redirect(request, "/account", "Данные сохранены.")
+    return redirect(request, "/account", "Звесткі захаваны.")
 
 
 @router.post("/account/password")
@@ -323,18 +323,18 @@ def account_password(
         return _account_page(
             request,
             user,
-            password_error="Неверный текущий пароль.",
+            password_error="Няправільны бягучы пароль.",
             status_code=400,
         )
     error = password_error(password)
     if error is None and password != password_repeat:
-        error = "Пароли не совпадают."
+        error = "Паролі не супадаюць."
     if error:
         return _account_page(request, user, password_error=error, status_code=400)
     user.password_hash = hash_password(password)
     user.must_set_password = False
     db.commit()
-    return redirect(request, "/account", "Пароль обновлён.")
+    return redirect(request, "/account", "Пароль абноўлены.")
 
 
 @router.post("/account/email")
@@ -350,12 +350,12 @@ def bind_email(
         return redirect(request, "/")
     clean_email = normalize_email(email)
     if clean_email is None:
-        return redirect(request, "/", "Укажите почту вида name@example.com.", "error")
+        return redirect(request, "/", "Пазначце пошту выгляду name@example.com.", "error")
     if _email_taken(db, clean_email, user.id):
-        return redirect(request, "/", "Эта почта уже привязана к другой учётной записи.", "error")
+        return redirect(request, "/", "Гэта пошта ўжо прывязана да іншага ўліковага запісу.", "error")
     user.email = clean_email
     db.commit()
-    return redirect(request, "/", "Почта сохранена.")
+    return redirect(request, "/", "Пошта захавана.")
 
 
 def _reset_page(
@@ -401,7 +401,7 @@ def reset_submit(
             request,
             username=username.strip(),
             email=email.strip(),
-            error="Слишком много попыток. Подождите и попробуйте снова.",
+            error="Занадта шмат спроб. Пачакайце і паспрабуйце яшчэ раз.",
             status_code=429,
         )
     clean_email = normalize_email(email)
@@ -418,7 +418,7 @@ def reset_submit(
         )
     error = password_error(password)
     if error is None and password != password_repeat:
-        error = "Пароли не совпадают."
+        error = "Паролі не супадаюць."
     if error:
         return _reset_page(
             request,
@@ -431,7 +431,7 @@ def reset_submit(
     user.must_set_password = False
     db.commit()
     guard.clear(key)
-    return redirect(request, "/login", "Пароль обновлён. Войдите с новым паролем.")
+    return redirect(request, "/login", "Пароль абноўлены. Увайдзіце з новым паролем.")
 
 
 @router.post("/logout")

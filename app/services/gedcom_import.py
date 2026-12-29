@@ -20,7 +20,7 @@ def import_gedcom(
 ) -> Tree:
     people, families = read_gedcom(content)
     if not people:
-        raise ValueError("В файле нет людей.")
+        raise ValueError("У файле няма людзей.")
     tree = Tree(
         space_id=space_id,
         filename=filename,
@@ -39,7 +39,7 @@ def import_gedcom(
         if indi.xref in seen_xref:
             continue
         seen_xref.add(indi.xref)
-        full = indi.full.strip() or "Без имени"
+        full = indi.full.strip() or "Без імя"
         person = Person(
             tree_id=tree.id,
             gedcom_id=indi.xref,

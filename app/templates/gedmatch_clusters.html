@@ -1,22 +1,22 @@
 {% extends "base.html" %}
-{% block title %}Матрица кластеров — Наследие{% endblock %}
+{% block title %}Матрыца кластараў — Спадчына{% endblock %}
 {% block body %}
-<p><a href="/s/{{ space.id }}/gedmatch{% if current %}?matrix={{ current.id }}{% endif %}">К GedMatch</a></p>
-<h1>Матрица кластеров</h1>
+<p><a href="/s/{{ space.id }}/gedmatch{% if current %}?matrix={{ current.id }}{% endif %}">Да GedMatch</a></p>
+<h1>Матрыца кластараў</h1>
 {% if matrices %}
 <form method="get" action="/s/{{ space.id }}/gedmatch/clusters" class="filters">
-  <label class="field">Матрица
+  <label class="field">Матрыца
     <select name="matrix">
       {% for item in matrices %}
       <option value="{{ item.id }}" {% if current and item.id == current.id %}selected{% endif %}>{{ item.name }}</option>
       {% endfor %}
     </select>
   </label>
-  <button class="button-secondary" type="submit">Показать</button>
+  <button class="button-secondary" type="submit">Паказаць</button>
 </form>
 {% endif %}
 {% if rows %}
-<p class="help">{{ cluster_count }} кластеров, {{ kit_count }} наборов. В матрице только наборы, чьи страницы уже сохранены. Кластер — наборы с сильным совпадением друг с другом, от {{ strong_cm }} cM в любую сторону. Группа из 8 и более наборов делится по слабой связи на более мелкие тесные части. В цветной ячейке — поколение совпадения со страницы набора в строке; нажатие открывает это совпадение. Пустая ячейка значит, что этой пары не было в таблице.</p>
+<p class="help">Кластараў: {{ cluster_count }}, набораў: {{ kit_count }}. У матрыцы толькі наборы, старонкі якіх ужо захаваныя. Кластар — наборы з моцным супадзеннем адзін з адным, ад {{ strong_cm }} cM у любы бок. Група з 8 і болей набораў дзеліцца па слабой сувязі на меншыя цесныя часткі. У каляровай ячэйцы — пакаленне супадзення са старонкі набора ў радку; націск адкрывае гэта супадзенне. Пустая ячэйка азначае, што гэтай пары не было ў табліцы.</p>
 {% if parent_hints is defined and parent_hints %}
 <ul class="help">
   {% for line in parent_hints %}
@@ -27,10 +27,10 @@
 {% include "partials/cluster_on_tree.html" %}
 <div class="ac-scroll" tabindex="0">
   <table class="ac-matrix gedmatch-cluster-matrix">
-    <caption>Наборы по кластерам. Строка — страница набора, столбец — совпадение на ней.</caption>
+    <caption>Наборы па кластарах. Радок — старонка набора, слупок — супадзенне на ёй.</caption>
     <thead>
       <tr>
-        <th class="ac-label" scope="col">Кластер</th>
+        <th class="ac-label" scope="col">Кластар</th>
         <th class="ac-name" scope="col">Набор</th>
         {% for row in rows %}
         <th class="ac-col{% if row.group_start %} gedmatch-cluster-split{% endif %}" scope="col"><span>{{ row.kit }}</span></th>
@@ -51,6 +51,6 @@
   </table>
 </div>
 {% else %}
-<p>Сохранённых наборов ещё нет.</p>
+<p>Захаваных набораў яшчэ няма.</p>
 {% endif %}
 {% endblock %}

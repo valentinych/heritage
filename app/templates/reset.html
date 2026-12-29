@@ -1,27 +1,27 @@
 {% extends "base.html" %}
-{% block title %}Сброс пароля — Наследие{% endblock %}
+{% block title %}Скід пароля — Спадчына{% endblock %}
 {% block body_attrs %} class="layout-login"{% endblock %}
 {% block header %}{% endblock %}
 {% block body %}
-<h1>Сброс пароля</h1>
-<p>Укажите имя и почту учётной записи, затем новый пароль.</p>
+<h1>Скід пароля</h1>
+<p>Пазначце імя і пошту ўліковага запісу, потым новы пароль.</p>
 {% if error %}
 <p id="reset-error" class="flash flash-error" role="alert">{{ error }}</p>
 {% endif %}
 <form method="post" action="/reset" class="stack">
-  <label class="field">Имя
+  <label class="field">Імя
     <input name="username" value="{{ username }}" autocomplete="username" required maxlength="64" {% if error %}aria-invalid="true" aria-describedby="reset-error"{% endif %} autofocus>
   </label>
-  <label class="field">Почта
+  <label class="field">Пошта
     <input type="email" name="email" value="{{ email }}" autocomplete="email" required maxlength="255" {% if error %}aria-invalid="true" aria-describedby="reset-error"{% endif %}>
   </label>
-  <label class="field">Новый пароль
+  <label class="field">Новы пароль
     <input type="password" name="password" autocomplete="new-password" required minlength="8" {% if error %}aria-invalid="true" aria-describedby="reset-error"{% endif %}>
   </label>
-  <label class="field">Пароль ещё раз
+  <label class="field">Пароль яшчэ раз
     <input type="password" name="password_repeat" autocomplete="new-password" required minlength="8" {% if error %}aria-invalid="true" aria-describedby="reset-error"{% endif %}>
   </label>
-  <button class="button-primary" type="submit">Сохранить пароль</button>
+  <button class="button-primary" type="submit">Захаваць пароль</button>
 </form>
-<p><a href="/login">Вход</a></p>
+<p><a href="/login">Уваход</a></p>
 {% endblock %}

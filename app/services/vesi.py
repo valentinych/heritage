@@ -290,24 +290,24 @@ PARISH_KIND = "parish"
 _ATTACH_KM = 4.0
 _NAME_KM = 15.0
 _BARE_TITLES = {"кладбище", "парафия", "парафія", "приход", "прыход"}
-_ACT_LETTER = {"р": "рождения", "б": "браки", "у": "умершие"}
+_ACT_LETTER = {"р": "нараджэнні", "б": "шлюбы", "у": "памерлыя"}
 _ACT_LABEL = {
-    "births": "рождения",
-    "marriages": "браки",
-    "deaths": "смерти",
+    "births": "нараджэнні",
+    "marriages": "шлюбы",
+    "deaths": "смерці",
 }
 
-FREE_ACCESS = {"emoji": "✅", "label": "Свободный доступ"}
-NO_INFO = {"emoji": "❔", "label": "Нет информации"}
+FREE_ACCESS = {"emoji": "✅", "label": "Вольны доступ"}
+NO_INFO = {"emoji": "❔", "label": "Няма звестак"}
 _MARKER_CLASS = {
     "red": "vesi-dot-red",
     "yellow": "vesi-dot-yellow",
     "green": "vesi-dot-green",
 }
 _MARKER_LABEL = {
-    "red": "нет сведений",
-    "yellow": "мало сведений",
-    "green": "есть сведения",
+    "red": "няма звестак",
+    "yellow": "мала звестак",
+    "green": "ёсць звесткі",
 }
 
 _index: dict | None = None
@@ -782,7 +782,7 @@ def _prikhody_settlement_title(parish: dict) -> str:
     for part in parish.get("atd") or []:
         if _title_ok(part):
             return part
-    return place or "населённый пункт"
+    return place or "населены пункт"
 
 
 def _type_label(value: str) -> str:
@@ -790,6 +790,18 @@ def _type_label(value: str) -> str:
     if not parts or any(part.casefold() not in _ACT_LETTER for part in parts):
         return ""
     return ", ".join(_ACT_LETTER[part.casefold()] for part in parts)
+
+
+_RITE = {
+    "православный": "праваслаўны",
+    "католический": "каталіцкі",
+    "старообрядческий": "стараабрадніцкі",
+}
+
+
+def _rite(value) -> str:
+    text = _text(value)
+    return _RITE.get(text, text)
 
 
 def _document_view(document: dict) -> dict:
@@ -819,7 +831,7 @@ def _prikhody_record(parish: dict) -> dict:
         "indexed": False,
         "surnames": [],
         "kind": PARISH_KIND,
-        "rite": _text(parish.get("rite")),
+        "rite": _rite(parish.get("rite")),
         "url": url if status is FREE_ACCESS else "",
         "coverage": [],
         "church": _text(parish.get("church")),
@@ -1003,7 +1015,7 @@ def _attach_parishes(
             "indexed": False,
             "surnames": [],
             "kind": PARISH_KIND,
-            "rite": _text(parish.get("rite")),
+            "rite": _rite(parish.get("rite")),
             "url": _parish_url(parish) if coverage else "",
             "coverage": coverage,
             "church": "",

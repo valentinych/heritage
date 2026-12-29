@@ -1,35 +1,35 @@
 {% extends "base.html" %}
-{% block title %}{{ person.full_name }} — Наследие{% endblock %}
+{% block title %}{{ person.full_name }} — Спадчына{% endblock %}
 {% block body %}
-<p><a href="/s/{{ space.id }}/trees/{{ tree.id }}">К дереву {{ tree.filename }}</a></p>
+<p><a href="/s/{{ space.id }}/trees/{{ tree.id }}">Да дрэва {{ tree.filename }}</a></p>
 <h1 class="wrap">{{ person.full_name }}</h1>
 <p>Пол: {{ sex_label }}</p>
-{% if person.birth_date %}<p>Рождение: {{ person.birth_date }}</p>{% endif %}
-{% if person.death_date %}<p>Смерть: {{ person.death_date }}</p>{% endif %}
+{% if person.birth_date %}<p>Нараджэнне: {{ person.birth_date }}</p>{% endif %}
+{% if person.death_date %}<p>Смерць: {{ person.death_date }}</p>{% endif %}
 
 <section class="stack">
-  <h2>Родители</h2>
+  <h2>Бацькі</h2>
   {% if parent_groups %}
     {% for group in parent_groups %}
     <ul>
-      <li>{% if group.father %}<a href="/s/{{ space.id }}/people/{{ group.father.id }}">{{ group.father.full_name }}</a>{% else %}Отец в файле не указан{% endif %}</li>
-      <li>{% if group.mother %}<a href="/s/{{ space.id }}/people/{{ group.mother.id }}">{{ group.mother.full_name }}</a>{% else %}Мать в файле не указана{% endif %}</li>
+      <li>{% if group.father %}<a href="/s/{{ space.id }}/people/{{ group.father.id }}">{{ group.father.full_name }}</a>{% else %}Бацька ў файле не пазначаны{% endif %}</li>
+      <li>{% if group.mother %}<a href="/s/{{ space.id }}/people/{{ group.mother.id }}">{{ group.mother.full_name }}</a>{% else %}Маці ў файле не пазначана{% endif %}</li>
     </ul>
     {% endfor %}
   {% else %}
-  <p>В файле нет родителей.</p>
+  <p>У файле няма бацькоў.</p>
   {% endif %}
 </section>
 
 <section class="stack">
-  <h2>Супруги и дети</h2>
+  <h2>Мужы, жонкі і дзеці</h2>
   {% if spouse_groups %}
     {% for group in spouse_groups %}
     <div class="stack">
       {% if group.spouse %}
       <p><a href="/s/{{ space.id }}/people/{{ group.spouse.id }}">{{ group.spouse.full_name }}</a></p>
       {% else %}
-      <p>Пара в файле не указана.</p>
+      <p>Пара ў файле не пазначана.</p>
       {% endif %}
       {% if group.children %}
       <ul>
@@ -38,17 +38,17 @@
         {% endfor %}
       </ul>
       {% else %}
-      <p>Детей в этой семье нет.</p>
+      <p>Дзяцей у гэтай сям’і няма.</p>
       {% endif %}
     </div>
     {% endfor %}
   {% else %}
-  <p>В файле нет супругов и детей.</p>
+  <p>У файле няма мужа (жонкі) і дзяцей.</p>
   {% endif %}
 </section>
 
 <section class="stack">
-  <h2>Связи с другими деревьями</h2>
+  <h2>Сувязі з іншымі дрэвамі</h2>
   {% if confirmed_links %}
   <ul>
     {% for item in confirmed_links %}
@@ -56,7 +56,7 @@
     {% endfor %}
   </ul>
   {% else %}
-  <p>Подтверждённых связей нет.</p>
+  <p>Пацверджаных сувязей няма.</p>
   {% endif %}
 </section>
 {% endblock %}

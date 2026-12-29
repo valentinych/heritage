@@ -13,9 +13,9 @@ from app.models import LINK_CONFIRMED, LINK_PROPOSED, LINK_REJECTED
 TEMPLATES = Jinja2Templates(directory=str(Path(__file__).resolve().parent / "templates"))
 
 STATUS_LABEL = {
-    LINK_PROPOSED: "предложено",
-    LINK_CONFIRMED: "подтверждено",
-    LINK_REJECTED: "отклонено",
+    LINK_PROPOSED: "прапанавана",
+    LINK_CONFIRMED: "пацверджана",
+    LINK_REJECTED: "адхілена",
 }
 
 

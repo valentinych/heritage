@@ -37,7 +37,7 @@ async def _upload_bytes(upload: UploadFile) -> bytes:
             break
         total += len(block)
         if total > MAX_PDF_BYTES:
-            raise RecognitionError("Файл больше 50 МБ. Загрузите PDF меньшего размера.")
+            raise RecognitionError("Файл большы за 50 МБ. Загрузіце PDF меншага памеру.")
         chunks.append(block)
     return b"".join(chunks)
 
@@ -45,7 +45,7 @@ async def _upload_bytes(upload: UploadFile) -> bytes:
 def _job_or_404(request: Request, user: User, job_id: str) -> dict:
     job = get_job(request.app.state.settings.data_dir, user.id, job_id)
     if job is None:
-        raise HTTPException(status_code=404, detail="Распознавание не найдено.")
+        raise HTTPException(status_code=404, detail="Распазнаванне не знойдзена.")
     return job
 
 
@@ -125,14 +125,14 @@ def pdf_save(
         save_table(request.app.state.settings.data_dir, user.id, job_id, rows)
     except RecognitionError as exc:
         return redirect(request, f"/pdf/{job_id}", exc.message, kind="error")
-    return redirect(request, f"/pdf/{job_id}", "Таблица сохранена.")
+    return redirect(request, f"/pdf/{job_id}", "Табліца захавана.")
 
 
 @router.get("/pdf/{job_id}/xlsx")
 def pdf_xlsx(request: Request, job_id: str, user: User = Depends(require_user)):
     job = _job_or_404(request, user, job_id)
     if not job["saved"]:
-        raise HTTPException(status_code=404, detail="Сначала сохраните таблицу.")
+        raise HTTPException(status_code=404, detail="Спачатку захавайце табліцу.")
     filename = safe_pdf_name(job["name"]).removesuffix(".pdf").removesuffix(".PDF") + ".xlsx"
     quoted = quote(filename)
     return Response(
@@ -149,15 +149,15 @@ def pdf_delete(request: Request, job_id: str, user: User = Depends(require_user)
         delete_pdf(request.app.state.settings.data_dir, user.id, job_id)
     except RecognitionError as exc:
         return redirect(request, f"/pdf/{job_id}", exc.message, kind="error")
-    return redirect(request, f"/pdf/{job_id}", "PDF удалён с сервера. Таблица сохранена.")
+    return redirect(request, f"/pdf/{job_id}", "PDF выдалены з сервера. Табліца захавана.")
 
 
 @router.get("/pdf/{job_id}/pages/{page}")
 def pdf_page(request: Request, job_id: str, page: int, user: User = Depends(require_user)):
     job = _job_or_404(request, user, job_id)
     if not job["pdf_present"]:
-        raise HTTPException(status_code=404, detail="PDF удалён с сервера.")
+        raise HTTPException(status_code=404, detail="PDF выдалены з сервера.")
     image = page_image(job, page)
     if image is None:
-        raise HTTPException(status_code=404, detail="Страница не найдена.")
+        raise HTTPException(status_code=404, detail="Старонка не знойдзена.")
     return FileResponse(image, media_type="image/png")

@@ -15,12 +15,9 @@
 <body class="{% if unlocked %}mogilki-body{% endif %}">
   <a class="skip" href="#content"{% if user and not user.email %} inert{% endif %}>Да зместу</a>
   <header class="topbar"{% if user and not user.email %} inert{% endif %}>
-    <a class="brand" href="/">Наследие</a>
-    <nav class="nav" aria-label="Разделы">
-      <a href="/mogilki" aria-current="page">Могілкі</a>
-      <a href="/novogrudok">ДНК Навагрудка</a>
-      <a href="/vesi">Города и веси</a>
-    </nav>
+    <a class="brand" href="/">Спадчына</a>
+    {% set section = 'mogilki' %}
+    {% include "partials/nav.html" %}
   </header>
   {% if not unlocked %}
   <main class="page" id="content"{% if user and not user.email %} inert{% endif %}>
@@ -73,7 +70,7 @@
             <label class="layer-row">
               <input type="checkbox" data-layer="mine" checked>
               <span class="swatch tone-7c3aed" aria-hidden="true"></span>
-              <span>Мои объекты</span>
+              <span>Мае аб’екты</span>
               <span class="layer-count">{{ my_cemeteries|length }}</span>
             </label>
             <ul class="layer-names" id="my-object-names" data-layer-names="mine">
@@ -83,15 +80,15 @@
             </ul>
             {% if addable %}
             <form method="post" action="/mogilki/mine" class="row-form my-objects-add">
-              <label class="field">Кладбище
+              <label class="field">Могілкі
                 <select name="cemetery" required>
-                  <option value="">Выберите кладбище</option>
+                  <option value="">Выберыце могілкі</option>
                   {% for cemetery in addable %}
                   <option value="{{ cemetery.id }}">{{ cemetery.name }}</option>
                   {% endfor %}
                 </select>
               </label>
-              <button class="button-primary" type="submit">Добавить</button>
+              <button class="button-primary" type="submit">Дадаць</button>
             </form>
             {% endif %}
           </div>

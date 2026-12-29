@@ -89,10 +89,10 @@ def remove_space(db: Session, data_dir: Path, space: Space) -> None:
 
 def remove_user(db: Session, actor: User, account: User) -> None:
     if account.id == actor.id:
-        raise ValueError("Нельзя удалить свою учётную запись.")
+        raise ValueError("Нельга выдаліць свой уліковы запіс.")
     if account.is_admin:
         others = db.scalar(select(User).where(User.is_admin.is_(True), User.id != account.id))
         if others is None:
-            raise ValueError("Нельзя удалить единственного администратора.")
+            raise ValueError("Нельга выдаліць адзінага адміністратара.")
     db.execute(delete(User).where(User.id == account.id))
     db.commit()

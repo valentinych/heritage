@@ -104,7 +104,7 @@ def parse_one_to_many(html: str) -> list[dict]:
             chosen = table
             fields = mapped
     if chosen is None:
-        raise GedMatchError("В странице нет таблицы one-to-many.")
+        raise GedMatchError("На старонцы няма табліцы one-to-many.")
     rows = []
     seen: set[str] = set()
     for cells in chosen[1:]:

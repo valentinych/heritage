@@ -104,9 +104,9 @@ def _years(person: Person) -> str:
     if person.birth_year and person.death_year:
         return f"{person.birth_year}–{person.death_year}"
     if person.birth_year:
-        return f"р. {person.birth_year}"
+        return f"нар. {person.birth_year}"
     if person.death_year:
-        return f"ум. {person.death_year}"
+        return f"пам. {person.death_year}"
     return ""
 
 
@@ -130,7 +130,7 @@ async def upload_tree(
 ):
     settings: Settings = request.app.state.settings
     try:
-        filename, content = await read_upload(file, GEDCOM_SUFFIXES, "Нужен файл GEDCOM (.ged или .gedcom).")
+        filename, content = await read_upload(file, GEDCOM_SUFFIXES, "Патрэбны файл GEDCOM (.ged або .gedcom).")
     except ValueError as exc:
         return render(
             request,
@@ -170,7 +170,7 @@ async def upload_tree(
         db.rollback()
         remove_file(settings.data_dir, relative)
         raise
-    return redirect(request, f"/s/{space.id}/trees/{tree.id}", "Дерево загружено.")
+    return redirect(request, f"/s/{space.id}/trees/{tree.id}", "Дрэва загружана.")
 
 
 @router.get("/s/{space_id}/trees/{tree_id}")
@@ -206,7 +206,7 @@ def delete_tree(
 ):
     tree = get_tree(db, space.id, tree_id)
     remove_tree(db, request.app.state.settings.data_dir, tree)
-    return redirect(request, f"/s/{space.id}/trees", "Дерево удалено.")
+    return redirect(request, f"/s/{space.id}/trees", "Дрэва выдалена.")
 
 
 @router.get("/s/{space_id}/people/{person_id}")
@@ -243,5 +243,5 @@ def download_tree(
     try:
         path = resolve_path(request.app.state.settings.data_dir, tree.stored_path)
     except FileNotFoundError:
-        raise HTTPException(status_code=404, detail="Файл не найден.") from None
+        raise HTTPException(status_code=404, detail="Файл не знойдзены.") from None
     return FileResponse(path, filename=tree.filename, content_disposition_type="attachment")

@@ -1,0 +1,14 @@
+<nav class="nav" aria-label="Раздзелы">
+      <a href="/mogilki" {% if section == 'mogilki' %}aria-current="page"{% endif %}>Могілкі</a>
+      <a href="/novogrudok" {% if section == 'novogrudok' %}aria-current="page"{% endif %}>ДНК Навагрудка</a>
+      <a href="/mk" lang="be" {% if section == 'mk' %}aria-current="page"{% endif %}>Сем’і паводле запісаў МК</a>
+      <a href="/vesi" {% if section == 'vesi' %}aria-current="page"{% endif %}>Гарады і вёскі</a>
+      <a href="/pdf" {% if section == 'pdf' %}aria-current="page"{% endif %}>Распазнаць PDF</a>
+      <!--account-nav-->
+      {% if user %}
+      <a href="/account" {% if section == 'account' %}aria-current="page"{% endif %}>Мой акаўнт</a>
+      {% else %}
+      <a href="/register" {% if section == 'register' %}aria-current="page"{% endif %}>Рэгістрацыя</a>
+      {% endif %}
+      <!--/account-nav-->
+    </nav>

@@ -60,13 +60,13 @@ def test_self_scheme_joins_shared_people_and_keeps_strangers_apart(client):
 
     marked = client.post(f"/s/{space_id}/clusters/self", data={"name": "Анна"}, follow_redirects=True)
     assert marked.status_code == 200, marked.text
-    assert "Сейчас вы: Анна." in marked.text
+    assert "Зараз вы: Анна." in marked.text
     assert "Вы, Анна" in marked.text
-    self_part, other = marked.text.split("<h2>Кластеры Ольга</h2>", 1)
-    assert "Кластер 7" in self_part
+    self_part, other = marked.text.split("<h2>Кластары Ольга</h2>", 1)
+    assert "Кластар 7" in self_part
     assert "Егор" in self_part
-    assert "Кластер 3" not in self_part
-    assert "Кластер 3" in other
+    assert "Кластар 3" not in self_part
+    assert "Кластар 3" in other
     assert "Зина" in other
 
     _upload(client, space_id, "anna-new.csv", "Кластер;Имя;cM\n1;Борис;40\n1;Вера;25\n", owner_other="Анна")
@@ -74,11 +74,11 @@ def test_self_scheme_joins_shared_people_and_keeps_strangers_apart(client):
     assert page.status_code == 200, page.text
     assert page.text.count("anna.csv") == 0
     assert page.text.count("anna-new.csv") == 1
-    assert page.text.count("Чьи кластеры: Анна") == 1
-    assert "Чьи кластеры: Пётр" in page.text
+    assert page.text.count("Чые кластары: Анна") == 1
+    assert "Чые кластары: Пётр" in page.text
     rejected = client.post(f"/s/{space_id}/clusters/self", data={"name": "Борис"}, follow_redirects=True)
-    assert "Сначала укажите этого человека" in rejected.text
-    assert "Сейчас вы: Анна." in rejected.text
+    assert "Спачатку пазначце гэтага чалавека" in rejected.text
+    assert "Зараз вы: Анна." in rejected.text
 
 
 def test_owner_list_comes_from_clusters_not_the_tree(client):
@@ -95,5 +95,5 @@ def test_owner_list_comes_from_clusters_not_the_tree(client):
     assert "Борис" in owners
     assert "Иван Иванов" not in owners
     assert "Мария Петрова" not in owners
-    assert "Чьи кластеры: Анна" in page.text
+    assert "Чые кластары: Анна" in page.text
     assert _options(page.text, "name") == ["Анна"]

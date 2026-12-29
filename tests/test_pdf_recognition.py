@@ -57,7 +57,7 @@ def test_anonymous_cannot_upload_and_saved_table_outlives_the_pdf(client, tmp_pa
         follow_redirects=False,
     )
     assert rejected.status_code == 400
-    assert "Это не PDF" in rejected.text
+    assert "Гэта не PDF" in rejected.text
     assert not (tmp_path / "pdf-recognition").exists()
 
     uploaded = client.post(
@@ -90,14 +90,14 @@ def test_anonymous_cannot_upload_and_saved_table_outlives_the_pdf(client, tmp_pa
 
     stored = client.get(job_path)
     assert "Дело о земле" in stored.text
-    assert "Удалить PDF с сервера" in stored.text
+    assert "Выдаліць PDF з сервера" in stored.text
     removed = client.post(f"{job_path}/delete-pdf", follow_redirects=False)
     assert removed.status_code == 303
 
     opened = client.get(job_path)
     assert opened.status_code == 200
     assert "Дело о земле" in opened.text
-    assert "PDF удалён с сервера" in opened.text
+    assert "PDF выдалены з сервера" in opened.text
     assert "<img " not in opened.text
     missing = client.get(f"{job_path}/pages/1")
     assert missing.status_code == 404
@@ -110,7 +110,7 @@ def test_anonymous_cannot_upload_and_saved_table_outlives_the_pdf(client, tmp_pa
     history = client.get("/pdf")
     assert history.status_code == 200
     assert "opis.pdf" in history.text
-    assert "Распознать PDF" in history.text
+    assert "Распазнаць PDF" in history.text
 
     workbook = client.get(f"{job_path}/xlsx")
     assert workbook.status_code == 200

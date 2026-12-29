@@ -5,12 +5,12 @@
     <p class="flash flash-{{ item.kind }}" {% if item.kind == 'error' %}role="alert"{% else %}role="status"{% endif %}>{{ item.message }}</p>
     {% endfor %}
     <form method="post" action="/account/email" class="stack">
-      <h2 id="email-bind-title">Привяжите почту</h2>
-      <p>Почта нужна, чтобы сбросить пароль, если вы его забудете.</p>
-      <label class="field">Почта
+      <h2 id="email-bind-title">Прывяжыце пошту</h2>
+      <p>Пошта патрэбна, каб скінуць пароль, калі вы яго забудзеце.</p>
+      <label class="field">Пошта
         <input type="email" name="email" autocomplete="email" required maxlength="255" autofocus>
       </label>
-      <button class="button-primary" type="submit">Сохранить почту</button>
+      <button class="button-primary" type="submit">Захаваць пошту</button>
     </form>
   </dialog>
 </div>

@@ -151,5 +151,5 @@ def extract(records: list[Record]) -> tuple[list[Indi], list[Fam]]:
 def read_gedcom(data: bytes) -> tuple[list[Indi], list[Fam]]:
     text = decode_gedcom(data)
     if _ANSEL.search(text[:800]):
-        raise ValueError("Кодировка ANSEL не поддерживается. Экспортируйте GEDCOM в UTF-8.")
+        raise ValueError("Кадзіроўка ANSEL не падтрымліваецца. Экспартуйце GEDCOM у UTF-8.")
     return extract(parse_gedcom(text))

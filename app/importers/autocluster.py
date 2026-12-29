@@ -58,15 +58,15 @@ def parse_html(content: bytes) -> AutoCluster:
     text = content.decode("utf-8", errors="replace")
     match = _JSON.search(text)
     if not match:
-        raise ValueError("В файле нет матрицы AutoClusters.")
+        raise ValueError("У файле няма матрыцы AutoClusters.")
     try:
         data = json.loads(match.group(1))
     except json.JSONDecodeError as exc:
-        raise ValueError("В файле нет матрицы AutoClusters.") from exc
+        raise ValueError("У файле няма матрыцы AutoClusters.") from exc
     nodes = data.get("nodes")
     links = data.get("links")
     if not isinstance(nodes, list) or not nodes or not isinstance(links, list):
-        raise ValueError("В файле нет матрицы AutoClusters.")
+        raise ValueError("У файле няма матрыцы AutoClusters.")
     people: list[AutoPerson] = []
     for node in nodes:
         if not isinstance(node, dict):
@@ -91,7 +91,7 @@ def parse_html(content: bytes) -> AutoCluster:
             )
         )
     if not people:
-        raise ValueError("В файле нет матрицы AutoClusters.")
+        raise ValueError("У файле няма матрыцы AutoClusters.")
     pairs: set[tuple[int, int]] = set()
     limit = len(people)
     for link in links:

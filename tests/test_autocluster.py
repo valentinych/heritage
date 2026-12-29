@@ -72,7 +72,7 @@ def test_matrix_cell_opens_details(client: TestClient):
     assert matrix.status_code == 200
     assert "secret@example.com" not in matrix.text
     assert matrix.text.count('class="ac-h1"') >= 1
-    assert matrix.text.count(">Совпадение<") == 2
+    assert matrix.text.count(">Супадзенне<") == 2
     assert "ac-cross" not in matrix.text
     href = re.search(r'href="(/s/\d+/clusters/\d+/pairs/\d+)"', matrix.text)
     assert href
@@ -99,4 +99,4 @@ def test_csv_upload_builds_matrix(client: TestClient):
     assert uploaded.status_code == 303
     assert "/matrix" in uploaded.headers["location"]
     page = client.get(f"/s/{space_id}/clusters")
-    assert "Матрица совпадений" in page.text
+    assert "Матрыца супадзенняў" in page.text

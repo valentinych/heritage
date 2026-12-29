@@ -108,9 +108,9 @@ def create_user(
     password = password.strip()
     error = password_error(password) if password else None
     if clean is None:
-        error = "Имя может содержать буквы, цифры, точку, _ и -. Длина от 2 до 64."
+        error = "Імя можа змяшчаць літары, лічбы, кропку, _ і -. Даўжыня ад 2 да 64."
     elif error is None and db.scalar(select(User).where(User.username == clean)):
-        error = "Такое имя уже занято."
+        error = "Такое імя ўжо занята."
     if error:
         return render(
             request,
@@ -131,7 +131,7 @@ def create_user(
         )
     )
     db.commit()
-    return redirect(request, "/admin", "Пользователь создан.")
+    return redirect(request, "/admin", "Карыстальнік створаны.")
 
 
 @router.post("/admin/users/{user_id}/password")
@@ -145,7 +145,7 @@ def change_password(
     account = db.get(User, user_id)
     error = password_error(password)
     if account is None:
-        error = "Пользователь не найден."
+        error = "Карыстальнік не знойдзены."
     if error:
         return render(
             request,
@@ -159,7 +159,7 @@ def change_password(
     account.password_hash = hash_password(password)
     account.must_set_password = False
     db.commit()
-    return redirect(request, "/admin", "Пароль обновлён.")
+    return redirect(request, "/admin", "Пароль абноўлены.")
 
 
 @router.post("/admin/users/{user_id}/password-reset")
@@ -177,13 +177,13 @@ def reset_password(
             status_code=400,
             user=user,
             section="admin",
-            error="Пользователь не найден.",
+            error="Карыстальнік не знойдзены.",
             **_admin_context(db),
         )
     account.password_hash = unset_password_hash()
     account.must_set_password = True
     db.commit()
-    return redirect(request, "/admin", "При следующем входе нужно задать пароль.")
+    return redirect(request, "/admin", "Пры наступным уваходзе трэба задаць пароль.")
 
 
 @router.post("/admin/users/{user_id}/delete")
@@ -201,7 +201,7 @@ def delete_user(
             status_code=404,
             user=user,
             section="admin",
-            error="Пользователь не найден.",
+            error="Карыстальнік не знойдзены.",
             **_admin_context(db),
         )
     try:
@@ -217,7 +217,7 @@ def delete_user(
             error=str(exc),
             **_admin_context(db),
         )
-    return redirect(request, "/admin", "Пользователь удалён.")
+    return redirect(request, "/admin", "Карыстальнік выдалены.")
 
 
 @router.post("/admin/spaces")
@@ -231,13 +231,13 @@ def create_space(
     clean = " ".join(name.split())
     error = None
     if not clean:
-        error = "Введите название пространства."
+        error = "Увядзіце назву прасторы."
     elif len(clean) > 80:
-        error = "Название длиннее 80 символов."
+        error = "Назва даўжэйшая за 80 знакаў."
     else:
         existing = db.scalars(select(Space.name)).all()
         if any(item.casefold() == clean.casefold() for item in existing):
-            error = "Пространство с таким названием уже есть."
+            error = "Прастора з такой назвай ужо ёсць."
     if error:
         return render(
             request,
@@ -254,7 +254,7 @@ def create_space(
     if add_self is not None:
         db.add(Membership(user_id=user.id, space_id=space.id))
     db.commit()
-    return redirect(request, "/admin", "Пространство создано.")
+    return redirect(request, "/admin", "Прастора створана.")
 
 
 @router.post("/admin/spaces/{space_id}/members")
@@ -272,7 +272,7 @@ async def save_members(
             status_code=404,
             user=user,
             section="admin",
-            error="Пространство не найдено.",
+            error="Прастора не знойдзена.",
             **_admin_context(db),
         )
     form = await request.form()
@@ -285,7 +285,7 @@ async def save_members(
     for user_id in wanted & known:
         db.add(Membership(user_id=user_id, space_id=space.id))
     db.commit()
-    return redirect(request, "/admin", "Доступ сохранён.")
+    return redirect(request, "/admin", "Доступ захаваны.")
 
 
 @router.post("/admin/spaces/{space_id}/delete")
@@ -303,8 +303,8 @@ def delete_space(
             status_code=404,
             user=user,
             section="admin",
-            error="Пространство не найдено.",
+            error="Прастора не знойдзена.",
             **_admin_context(db),
         )
     remove_space(db, request.app.state.settings.data_dir, space)
-    return redirect(request, "/admin", "Пространство удалено.")
+    return redirect(request, "/admin", "Прастора выдалена.")

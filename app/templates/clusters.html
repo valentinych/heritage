@@ -1,31 +1,31 @@
 {% extends "base.html" %}
-{% block title %}Кластеры — Наследие{% endblock %}
+{% block title %}Кластары — Спадчына{% endblock %}
 {% block body %}
-<h1>Кластеры</h1>
-<p class="help">Схема сверху вниз: тестируемый, затем общий предок, кластер и люди. Если в выгрузке есть матрица AutoClusters, в одну ветвь попадают кластеры с треугольником совпадений. Свой предок также есть у кластера, где совпадают все пары, и у пары с общей основой фамилии. Одиночная связь между кластерами ветви не сливает. На узком экране схему двигают вбок.</p>
-<p class="help">Если человека ещё нет в кластерах, оставьте список пустым и впишите другое имя.</p>
+<h1>Кластары</h1>
+<p class="help">Схема зверху ўніз: тэставаны, потым агульны продак, кластар і людзі. Калі ў выгрузцы ёсць матрыца AutoClusters, у адну галіну трапляюць кластары з трохвугольнікам супадзенняў. Свой продак ёсць таксама ў кластара, дзе супадаюць усе пары, і ў пары з агульнай асновай прозвішча. Адзінкавая сувязь паміж кластарамі галіны не злівае. На вузкім экране схему перасоўваюць убок.</p>
+<p class="help">Калі чалавека яшчэ няма ў кластарах, пакіньце спіс пустым і ўпішыце іншае імя.</p>
 <form method="post" action="/s/{{ space.id }}/clusters" enctype="multipart/form-data" class="card stack">
   <div class="row-form">
-    <label class="field">Чьи кластеры
+    <label class="field">Чые кластары
       <select name="owner">
-        <option value="">Нет в списке</option>
+        <option value="">Няма ў спісе</option>
         {% for person in cluster_people %}
         <option value="{{ person }}">{{ person }}</option>
         {% endfor %}
       </select>
     </label>
-    <label class="field">Другое имя
+    <label class="field">Іншае імя
       <input type="text" name="owner_other" maxlength="255" autocomplete="name">
     </label>
-    <label class="field">Файл CSV, Excel или HTML
+    <label class="field">Файл CSV, Excel або HTML
       <input type="file" name="file" accept=".csv,.xlsx,.tsv,.txt,.html,.htm" required>
     </label>
   </div>
-  <p class="help">HTML AutoClusters сразу открывает матрицу. Для обычной таблицы потом нужно выбрать столбцы.</p>
-  <button class="button-primary" type="submit">Загрузить таблицу</button>
+  <p class="help">HTML AutoClusters адразу адкрывае матрыцу. Для звычайнай табліцы потым трэба выбраць слупкі.</p>
+  <button class="button-primary" type="submit">Загрузіць табліцу</button>
 </form>
 <form method="post" action="/s/{{ space.id }}/clusters/self" class="card stack">
-  <label class="field">Указать себя
+  <label class="field">Пазначыць сябе
     <select name="name"{% if owners %} required{% endif %}>
       {% for owner in owners %}
       <option value="{{ owner }}"{% if owner == self_name %} selected{% endif %}>{{ owner }}</option>
@@ -33,27 +33,27 @@
     </select>
   </label>
   {% if not owners %}
-  <p class="help">Сначала укажите владельца при загрузке.</p>
+  <p class="help">Спачатку пазначце ўладальніка пры загрузцы.</p>
   {% endif %}
   {% if owners %}
-  <button class="button-primary" type="submit">Сохранить</button>
+  <button class="button-primary" type="submit">Захаваць</button>
   {% endif %}
 </form>
 {% if self_name %}
-<p>Сейчас вы: {{ self_name }}.</p>
+<p>Зараз вы: {{ self_name }}.</p>
 {% endif %}
 {% if self_name and not self_known %}
-<p>Этого владельца больше нет.</p>
+<p>Гэтага ўладальніка больш няма.</p>
 {% endif %}
 {% if self_scheme %}
-<h2>Со своей стороны</h2>
-{% with scheme=self_scheme, scheme_label="Схема кластеров от вас. Прокрутка по горизонтали." %}
+<h2>Са свайго боку</h2>
+{% with scheme=self_scheme, scheme_label="Схема кластараў ад вас. Прагортка па гарызанталі." %}
 {% include "partials/scheme.html" %}
 {% endwith %}
 {% endif %}
 {% for block in separate_blocks %}
-<h2>Кластеры {{ block.owner }}</h2>
-{% with scheme=block.scheme, scheme_label="Кластеры " ~ block.owner ~ ". Прокрутка по горизонтали." %}
+<h2>Кластары {{ block.owner }}</h2>
+{% with scheme=block.scheme, scheme_label="Кластары " ~ block.owner ~ ". Прагортка па гарызанталі." %}
 {% include "partials/scheme.html" %}
 {% endwith %}
 {% endfor %}
@@ -61,20 +61,20 @@
   {% for dataset in datasets %}
   {% include "partials/dataset_card.html" %}
   {% if dataset.id in matrix_ids %}
-  <p><a href="/s/{{ space.id }}/clusters/{{ dataset.id }}/matrix">Матрица совпадений</a></p>
+  <p><a href="/s/{{ space.id }}/clusters/{{ dataset.id }}/matrix">Матрыца супадзенняў</a></p>
   {% endif %}
   {% if not self_known and dataset.status == 'ready' %}
     {% if dataset.id in trees %}
     {% set tree = trees[dataset.id] %}
-    {% with scheme=trees[dataset.id], scheme_label="Схема кластеров. Прокрутка по горизонтали." %}
+    {% with scheme=trees[dataset.id], scheme_label="Схема кластараў. Прагортка па гарызанталі." %}
     {% include "partials/scheme.html" %}
     {% endwith %}
     {% else %}
-    <p>В этой таблице нет кластеров.</p>
+    <p>У гэтай табліцы няма кластараў.</p>
     {% endif %}
   {% endif %}
   {% endfor %}
 {% else %}
-<p>Пока нет кластеров. Загрузите CSV или Excel со списком кластеров.</p>
+<p>Пакуль няма кластараў. Загрузіце CSV або Excel са спісам кластараў.</p>
 {% endif %}
 {% endblock %}

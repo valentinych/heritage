@@ -1,28 +1,28 @@
 {% extends "base.html" %}
-{% block title %}Столбцы — Наследие{% endblock %}
+{% block title %}Слупкі — Спадчына{% endblock %}
 {% block body %}
 <p><a href="/s/{{ space.id }}/{{ back_slug }}">{{ back_label }}</a></p>
-<h1>Столбцы</h1>
-<p class="help wrap">Файл {{ dataset.filename }}. Первая строка считается заголовком.</p>
+<h1>Слупкі</h1>
+<p class="help wrap">Файл {{ dataset.filename }}. Першы радок лічыцца загалоўкам.</p>
 {% if error %}
 <p id="column-error" class="flash flash-error" role="alert">{{ error }}</p>
 {% endif %}
 {% if headers %}
 <form method="post" class="card stack" {% if error %}aria-describedby="column-error"{% endif %}>
   {% for field in fields %}
-  <label class="field">{{ field.label }}{% if field.required %}<span class="muted">, обязательно</span>{% endif %}
+  <label class="field">{{ field.label }}{% if field.required %}<span class="muted">, абавязкова</span>{% endif %}
     <select name="{{ field.key }}" {% if error and loop.first %}autofocus{% endif %}>
-      <option value="">{% if field.required %}Выберите столбец{% else %}Не использовать{% endif %}</option>
+      <option value="">{% if field.required %}Выберыце слупок{% else %}Не выкарыстоўваць{% endif %}</option>
       {% for header in headers %}
       <option value="{{ header }}" {% if field.selected == header %}selected{% endif %}>{{ header }}</option>
       {% endfor %}
     </select>
   </label>
   {% endfor %}
-  <button class="button-primary" type="submit">Сохранить столбцы</button>
+  <button class="button-primary" type="submit">Захаваць слупкі</button>
 </form>
 {% if preview %}
-<h2>Первые строки файла</h2>
+<h2>Першыя радкі файла</h2>
 <div class="table-wrap">
   <table>
     <thead>

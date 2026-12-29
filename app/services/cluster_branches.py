@@ -79,7 +79,7 @@ def build_branches(groups: list[dict], analysis: dict | None) -> list[dict] | No
     for component in sorted((item for item in components if len(item) >= 2), key=lambda item: int(item[0])):
         used.update(component)
         branches.append(
-            _cluster_branch(component, by_label, analysis, "общий предок ветви {letter}", "для треугольника кластеров")
+            _cluster_branch(component, by_label, analysis, "агульны продак галіны {letter}", "для трохвугольніка кластараў")
         )
     for label in numeric:
         if label in used:
@@ -88,7 +88,7 @@ def build_branches(groups: list[dict], analysis: dict | None) -> list[dict] | No
         if stat["possible"] >= 3 and stat["count"] == stat["possible"]:
             used.add(label)
             branches.append(
-                _cluster_branch([label], by_label, analysis, "общий предок ветви {letter}", "для внутреннего треугольника людей")
+                _cluster_branch([label], by_label, analysis, "агульны продак галіны {letter}", "для ўнутранага трохвугольніка людзей")
             )
     for label in numeric:
         if label in used:
@@ -103,7 +103,7 @@ def build_branches(groups: list[dict], analysis: dict | None) -> list[dict] | No
         letter = chr(ord("A") + index) if index < 26 else str(index + 1)
         ancestor = branch.pop("ancestor").format(letter=letter)
         note = branch.pop("note")
-        branch["lines"] = _ancestor_lines(f"Ветвь {letter}", ancestor, "средняя", note, accent=True)
+        branch["lines"] = _ancestor_lines(f"Галіна {letter}", ancestor, "сярэдняя", note, accent=True)
     twigs = [_twig(group, analysis) for group in groups if group["label"] not in used]
     return branches + twigs
 
@@ -129,23 +129,23 @@ def _surname_branch(label: str, members: list, pair: frozenset[str]) -> dict:
     return {
         "kind": "branch",
         "link": "link",
-        "ancestor": "общий предок пары ветви {letter}",
-        "note": "только для пары с общей основой фамилии",
+        "ancestor": "агульны продак пары галіны {letter}",
+        "note": "толькі для пары з агульнай асновай прозвішча",
         "columns": [
             {
                 "lines": [
-                    ("tree-cluster", 15, "под предком пары", "под предком пары"),
-                    ("tree-accent", 13, "уверенность: средняя", "уверенность: средняя"),
-                    ("tree-note", 13, f"кластер {label}", f"кластер {label}"),
+                    ("tree-cluster", 15, "пад продкам пары", "пад продкам пары"),
+                    ("tree-accent", 13, "упэўненасць: сярэдняя", "упэўненасць: сярэдняя"),
+                    ("tree-note", 13, f"кластар {label}", f"кластар {label}"),
                 ],
                 "members": left,
                 "link": "link",
             },
             {
                 "lines": [
-                    ("tree-cluster", 15, "не под предком пары", "не под предком пары"),
-                    ("tree-note", 13, "уверенность: низкая", "уверенность: низкая"),
-                    ("tree-note", 13, "общая основа фамилии в имени не видна", "общая основа фамилии в имени не видна"),
+                    ("tree-cluster", 15, "не пад продкам пары", "не пад продкам пары"),
+                    ("tree-note", 13, "упэўненасць: нізкая", "упэўненасць: нізкая"),
+                    ("tree-note", 13, "агульнай асновы прозвішча ў імені не відаць", "агульнай асновы прозвішча ў імені не відаць"),
                 ],
                 "members": right,
                 "link": "link-low",
@@ -157,11 +157,11 @@ def _surname_branch(label: str, members: list, pair: frozenset[str]) -> dict:
 def _twig(group: dict, analysis: dict) -> dict:
     label = group["label"]
     stat = analysis["stats"].get(label)
-    note = f"кластер {label}, отдельно от ветвей" if str(label).isdigit() else str(label)
+    note = f"кластар {label}, асобна ад галін" if str(label).isdigit() else str(label)
     return {
         "kind": "twig",
         "link": "link-low",
-        "lines": _ancestor_lines("отдельная веточка", "общий предок веточки", "низкая", note, accent=False),
+        "lines": _ancestor_lines("асобная галінка", "агульны продак галінкі", "нізкая", note, accent=False),
         "columns": [
             {
                 "lines": _cluster_lines(label, group["members"], stat),
@@ -177,13 +177,13 @@ def _ancestor_lines(title: str, ancestor: str, confidence: str, note: str, accen
     return [
         (title_class, 14, title, title),
         ("tree-strong", 16, ancestor, ancestor),
-        ("tree-note", 13, f"уверенность: {confidence}", f"уверенность: {confidence}"),
+        ("tree-note", 13, f"упэўненасць: {confidence}", f"упэўненасць: {confidence}"),
         ("tree-note", 13, note, note),
     ]
 
 
 def _cluster_lines(label: str, members: list, stat: dict | None) -> list[tuple]:
-    title = f"Кластер {label}"
+    title = f"Кластар {label}"
     lines = [("tree-cluster", 15, title, title)]
     phrase = _pair_phrase(stat) if stat else _people_count(len(members))
     lines.append(("tree-meta", 13, _clip(phrase, 42), phrase))
@@ -195,14 +195,14 @@ def _pair_phrase(stat: dict) -> str:
     possible = stat["possible"]
     if possible <= 0:
         return _people_count(len(stat["names"]))
-    base = f"{pairs} из {possible}"
+    base = f"{pairs} з {possible}"
     if pairs == possible:
-        return f"{base} · все пары совпадают"
+        return f"{base} · усе пары супадаюць"
     if possible and pairs / possible >= 0.8:
-        return f"{base} · почти все пары"
+        return f"{base} · амаль усе пары"
     if stat["holder"]:
-        return f"{base} · держится на {stat['holder']}"
-    return f"{base} · не все пары"
+        return f"{base} · трымаецца на {stat['holder']}"
+    return f"{base} · не ўсе пары"
 
 
 def _triangle_components(labels: list[str], edges: set[tuple[str, str]]) -> list[list[str]]:
@@ -258,11 +258,11 @@ def _share_stem(left: str, right: str) -> bool:
 
 def _people_count(count: int) -> str:
     if count % 10 == 1 and count % 100 != 11:
-        word = "человек"
+        word = "чалавек"
     elif count % 10 in (2, 3, 4) and count % 100 not in (12, 13, 14):
-        word = "человека"
+        word = "чалавекі"
     else:
-        word = "человек"
+        word = "чалавек"
     return f"{count} {word}"
 
 

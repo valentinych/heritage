@@ -381,7 +381,7 @@ def _parent_match(by_name: dict[tuple[str, str], list[Identity]], child: Identit
     ]
     chosen, _crossed, unclear = _choose(pool, child.parish)
     if unclear:
-        return "неоднозначно"
+        return "неадназначна"
     if chosen is None:
         return ""
     return _match_label(chosen)
@@ -517,8 +517,8 @@ def assemble_link_trees(db: Session, data_dir, space_id: int) -> str:
         [_payload(ident, linked.get(id(ident))) for ident in clustered.identities],
     )
     return (
-        f"К дереву привязано: {tied}. Неоднозначно: {ambiguous}. "
-        f"Между приходами: {clustered.cross}."
+        f"Да дрэва прывязана: {tied}. Неадназначна: {ambiguous}. "
+        f"Паміж прыходамі: {clustered.cross}."
     )
 
 
@@ -574,7 +574,7 @@ def assembled_people(db: Session, data_dir, space_id: int, query: str) -> list[d
         tree = pair[1] if pair else None
         others = row.get("other_parishes") or []
         if row.get("ambiguous"):
-            other = "неоднозначно"
+            other = "неадназначна"
         elif others:
             other = ", ".join(str(item) for item in others)
         elif tree is not None:

@@ -29,7 +29,7 @@ def replace_imported(db: Session, dataset: Dataset, mapping: dict[str, str], row
     else:
         count = _links(db, dataset, projected)
     if count == 0:
-        raise ValueError("В выбранных столбцах нет имён.")
+        raise ValueError("У выбраных слупках няма імёнаў.")
     dataset.column_map = json.dumps(mapping, ensure_ascii=False)
     dataset.status = "ready"
     dataset.row_count = count

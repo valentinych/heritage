@@ -1,30 +1,30 @@
 {% extends "base.html" %}
-{% block title %}{{ tree.filename }} — Наследие{% endblock %}
+{% block title %}{{ tree.filename }} — Спадчына{% endblock %}
 {% block body %}
 <h1 class="wrap">{{ tree.filename }}</h1>
-<p class="muted">{{ tree.person_count }} человек · <a href="/s/{{ space.id }}/files/trees/{{ tree.id }}">Скачать GEDCOM</a></p>
-<p class="help">Дети слева, старшие предки справа. Каждая ветвь собрана отдельно и идёт от старших к младшим. Братья и сёстры стоят столбиком, короткая линия между карточками одного столбика — брак, линия вправо ведёт к родителям.</p>
+<p class="muted">Людзей: {{ tree.person_count }} · <a href="/s/{{ space.id }}/files/trees/{{ tree.id }}">Спампаваць GEDCOM</a></p>
+<p class="help">Дзеці злева, старэйшыя продкі справа. Кожная галіна сабрана асобна і ідзе ад старэйшых да малодшых. Браты і сёстры стаяць слупком, кароткая лінія паміж карткамі аднаго слупка — шлюб, лінія ўправа вядзе да бацькоў.</p>
 <form method="get" class="row-form">
-  <label class="field">Имя
+  <label class="field">Імя
     <input type="search" name="q" value="{{ query }}" autocomplete="off">
   </label>
-  <button class="button-primary" type="submit">Найти</button>
+  <button class="button-primary" type="submit">Знайсці</button>
   {% if query %}
-  <a href="/s/{{ space.id }}/trees/{{ tree.id }}">Показать всех</a>
+  <a href="/s/{{ space.id }}/trees/{{ tree.id }}">Паказаць усіх</a>
   {% endif %}
 </form>
 {% if scheme %}
-{% with scheme_label="Схема дерева. Ветви раздельно, старшие справа, дети слева.", scheme_fit=True %}
+{% with scheme_label="Схема дрэва. Галіны асобна, старэйшыя справа, дзеці злева.", scheme_fit=True %}
 {% include "partials/scheme.html" %}
 {% endwith %}
 {% else %}
-<p>Никого не найдено.</p>
+<p>Нікога не знойдзена.</p>
 {% endif %}
 <details>
-  <summary>Удалить дерево</summary>
+  <summary>Выдаліць дрэва</summary>
   <form method="post" action="/s/{{ space.id }}/trees/{{ tree.id }}/delete" class="stack">
-    <p>Дерево и люди из него будут удалены. Связи с этими людьми тоже исчезнут.</p>
-    <button class="button-danger" type="submit">Удалить дерево</button>
+    <p>Дрэва і людзі з яго будуць выдалены. Сувязі з гэтымі людзьмі таксама знікнуць.</p>
+    <button class="button-danger" type="submit">Выдаліць дрэва</button>
   </form>
 </details>
 {% endblock %}

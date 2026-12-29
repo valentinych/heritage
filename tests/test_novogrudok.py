@@ -41,8 +41,8 @@ def test_novogrudok_is_public_without_login(client, monkeypatch):
     assert 'href="/novogrudok?show=cm"' in page.text
     assert "Gen" in page.text
     assert "cM" in page.text
-    assert "Новогрудок" in page.text
-    assert "Исследовано 0/2 наборов" in page.text
+    assert "Навагрудак" in page.text
+    assert "Даследавана набораў: 0/2" in page.text
     assert 'http-equiv="refresh"' not in page.text
     denied = client.get("/s/1/gedmatch/clusters", follow_redirects=False)
     assert denied.status_code == 303
@@ -86,7 +86,7 @@ def test_novogrudok_toggle_shows_gen_or_cm(client, monkeypatch):
     page = client.get("/novogrudok", follow_redirects=False)
     assert page.status_code == 200
     assert urlparse(page.headers.get("location") or "").path != "/login"
-    assert "Исследовано 1/3 наборов" in page.text
+    assert "Даследавана набораў: 1/3" in page.text
     assert page.text.count("3.2") == 2
     assert "180.5" not in page.text
     assert page.text.count("gedmatch-gen-4") == 2
@@ -278,21 +278,21 @@ def test_novogrudok_pair_forecast_respects_parent_pairs(client):
 
     adults = client.get("/novogrudok/MOTHER01/FATHER01", follow_redirects=False)
     assert adults.status_code == 200
-    assert "двое родителей" not in adults.text
-    assert "брат или сестра" in adults.text
-    assert "Сохранить связь" not in adults.text
+    assert "двое бацькоў" not in adults.text
+    assert "брат або сястра" in adults.text
+    assert "Захаваць сувязь" not in adults.text
 
     parents = client.get("/novogrudok/DAD00001/MOM00001", follow_redirects=False)
     assert parents.status_code == 200
-    assert "двое родителей набора KID00001" in _visible(parents.text)
-    assert "родственная связь не выводится" in parents.text
-    assert "брат или сестра" not in parents.text
+    assert "двое бацькоў набора KID00001" in _visible(parents.text)
+    assert "роднасная сувязь не выводзіцца" in parents.text
+    assert "брат або сястра" not in parents.text
 
     child = client.get("/novogrudok/DAD00001/KID00001", follow_redirects=False)
     assert child.status_code == 200
-    assert "Расстояние в поколениях: 1." in child.text
+    assert "Адлегласць у пакаленнях: 1." in child.text
     assert "MOM00001" in child.text
-    assert "Сохранить связь" not in child.text
+    assert "Захаваць сувязь" not in child.text
 
 
 def test_novogrudok_kinship_edit_is_limited_to_one_account(client):
@@ -335,10 +335,10 @@ def test_novogrudok_kinship_edit_is_limited_to_one_account(client):
     form = {"source_kit": "MOTHER01", "match_kit": "CHLD1111", "relation": "mo_d:L"}
     anon = client.get(pair, follow_redirects=False)
     assert anon.status_code == 200
-    assert "Сохранить связь" not in anon.text
+    assert "Захаваць сувязь" not in anon.text
     assert 'action="/novogrudok/kinship"' not in anon.text
     assert 'name="relation"' not in anon.text
-    assert "родитель или ребёнок" in anon.text
+    assert "адзін з бацькоў або дзіця" in anon.text
     assert KINSHIP_EDITOR_EMAIL not in anon.text
     assert " кит" not in anon.text
     blocked = client.post("/novogrudok/kinship", data=form, follow_redirects=False)
@@ -354,7 +354,7 @@ def test_novogrudok_kinship_edit_is_limited_to_one_account(client):
     login(client, "anna", "password123")
     viewer = client.get(pair, follow_redirects=False)
     assert viewer.status_code == 200
-    assert "Сохранить связь" not in viewer.text
+    assert "Захаваць сувязь" not in viewer.text
     assert 'name="relation"' not in viewer.text
     assert KINSHIP_EDITOR_EMAIL not in viewer.text
     again = client.post("/novogrudok/kinship", data=form, follow_redirects=False)
@@ -366,14 +366,14 @@ def test_novogrudok_kinship_edit_is_limited_to_one_account(client):
     _set_email(client, "admin", KINSHIP_EDITOR_EMAIL)
     editor = client.get(pair, follow_redirects=False)
     assert editor.status_code == 200
-    assert "Сохранить связь" in editor.text
+    assert "Захаваць сувязь" in editor.text
     assert 'action="/novogrudok/kinship"' in editor.text
     mother = "MOTHER01"
     child = "CHLD1111"
     named_mother = f"{mother} (Мария)"
     named_child = f"{child} (Анна)"
-    assert f"{mother} — мать, {child} — дочь" in _visible(editor.text)
-    assert f"{child} — отец, {mother} — сын" in _visible(editor.text)
+    assert f"{mother} — маці, {child} — дачка" in _visible(editor.text)
+    assert f"{child} — бацька, {mother} — сын" in _visible(editor.text)
     assert "Мария" not in editor.text
     assert "Анна" not in editor.text
     assert "()" not in editor.text
@@ -384,14 +384,14 @@ def test_novogrudok_kinship_edit_is_limited_to_one_account(client):
     assert saved.status_code == 303
     assert urlparse(saved.headers["location"]).path == pair
     shown = client.get(pair, follow_redirects=False)
-    assert "Связь сохранена." in shown.text
-    assert f"Сохранённая связь: {mother} — мать, {child} — дочь. Расстояние в поколениях: 1." in _visible(shown.text)
-    assert "Гипотеза по cM:" in shown.text
-    assert "Удалить связь" in shown.text
+    assert "Сувязь захавана." in shown.text
+    assert f"Захаваная сувязь: {mother} — маці, {child} — дачка. Адлегласць у пакаленнях: 1." in _visible(shown.text)
+    assert "Гіпотэза паводле cM:" in shown.text
+    assert "Выдаліць сувязь" in shown.text
     ged = client.get(f"/s/{space_id}/gedmatch/clusters/MOTHER01/CHLD1111", follow_redirects=False)
     assert ged.status_code == 200
-    assert f"Сохранённая связь: {named_mother} — мать, {named_child} — дочь. Расстояние в поколениях: 1." in ged.text
-    assert "Гипотеза по cM:" in ged.text
+    assert f"Захаваная сувязь: {named_mother} — маці, {named_child} — дачка. Адлегласць у пакаленнях: 1." in ged.text
+    assert "Гіпотэза паводле cM:" in ged.text
     db = client.app.state.session_factory()
     try:
         rows = list(db.scalars(select(GedMatchKinship).where(GedMatchKinship.space_id == space_id)))
@@ -406,12 +406,12 @@ def test_novogrudok_kinship_edit_is_limited_to_one_account(client):
     client.post("/logout", follow_redirects=False)
     public = client.get(pair, follow_redirects=False)
     assert public.status_code == 200
-    assert f"Сохранённая связь: {mother} — мать, {child} — дочь. Расстояние в поколениях: 1." in _visible(public.text)
+    assert f"Захаваная сувязь: {mother} — маці, {child} — дачка. Адлегласць у пакаленнях: 1." in _visible(public.text)
     assert "Мария" not in public.text
     assert "Анна" not in public.text
     assert "hidden@example.com" not in public.text
-    assert "Гипотеза по cM:" in public.text
-    assert "Сохранить связь" not in public.text
+    assert "Гіпотэза паводле cM:" in public.text
+    assert "Захаваць сувязь" not in public.text
     assert 'action="/novogrudok/kinship"' not in public.text
 
     login(client, "anna", "password123")
@@ -433,9 +433,9 @@ def test_novogrudok_kinship_edit_is_limited_to_one_account(client):
     assert gone.status_code == 303
     assert urlparse(gone.headers["location"]).path == pair
     cleared = client.get(pair, follow_redirects=False)
-    assert "Связь удалена." in cleared.text
-    assert "Сохранённая связь" not in cleared.text
-    assert "родитель или ребёнок" in cleared.text
+    assert "Сувязь выдалена." in cleared.text
+    assert "Захаваная сувязь" not in cleared.text
+    assert "адзін з бацькоў або дзіця" in cleared.text
     assert _kinship_count(client) == 0
 
 
@@ -457,23 +457,23 @@ def test_novogrudok_second_generation_path_is_one_row(client):
     younger = "/novogrudok/GCHILD01/GMOTHER1"
     row, column = "GMOTHER1", "GCHILD01"
     options = (
-        f"{row} — бабушка (мать матери), {column} — внучка",
-        f"{column} — бабушка (мать матери), {row} — внучка",
-        f"{row} — бабушка (мать матери), {column} — внук",
-        f"{column} — дедушка (отец матери), {row} — внучка",
-        f"{row} — бабушка (мать отца), {column} — внук",
-        f"{column} — дедушка (отец отца), {row} — внучка",
-        f"{row} — мать, {column} — дочь",
-        f"{column} — отец, {row} — сын",
-        f"{row} — брат, {column} — сестра",
-        f"{row} — сестра, {column} — брат",
+        f"{row} — бабуля (маці маці), {column} — унучка",
+        f"{column} — бабуля (маці маці), {row} — унучка",
+        f"{row} — бабуля (маці маці), {column} — унук",
+        f"{column} — дзядуля (бацька маці), {row} — унучка",
+        f"{row} — бабуля (маці бацькі), {column} — унук",
+        f"{column} — дзядуля (бацька бацькі), {row} — унучка",
+        f"{row} — маці, {column} — дачка",
+        f"{column} — бацька, {row} — сын",
+        f"{row} — брат, {column} — сястра",
+        f"{row} — сястра, {column} — брат",
         f"{row} — брат, {column} — брат",
-        f"{row} — сестра, {column} — сестра",
-        f"{row} и {column} — полусиблинг или та же полоса cM",
-        f"{row} и {column} — дальнее родство",
-        f"{row} и {column} — не родственники",
+        f"{row} — сястра, {column} — сястра",
+        f"{row} і {column} — паўсіблінг або тая ж паласа cM",
+        f"{row} і {column} — далёкае сваяцтва",
+        f"{row} і {column} — не сваякі",
     )
-    phrase = f"{row} — бабушка (мать матери), {column} — внучка"
+    phrase = f"{row} — бабуля (маці маці), {column} — унучка"
     grandmother = {
         "source_kit": row,
         "match_kit": column,
@@ -487,7 +487,7 @@ def test_novogrudok_second_generation_path_is_one_row(client):
 
     anon = client.get(elder, follow_redirects=False)
     assert anon.status_code == 200
-    assert "Сохранить связь" not in anon.text
+    assert "Захаваць сувязь" not in anon.text
     assert 'action="/novogrudok/kinship"' not in anon.text
     assert 'name="relation"' not in anon.text
     assert KINSHIP_EDITOR_EMAIL not in anon.text
@@ -507,8 +507,8 @@ def test_novogrudok_second_generation_path_is_one_row(client):
     assert f"{row} (" not in editor.text
     assert f"{column} (" not in editor.text
     assert "()" not in editor.text
-    assert "внук или внучка совпадения" not in editor.text
-    assert "Этот набор —" not in editor.text
+    assert "унук або ўнучка супадзення" not in editor.text
+    assert "Гэты набор —" not in editor.text
     assert KINSHIP_EDITOR_EMAIL not in editor.text
     assert " кит" not in editor.text
 
@@ -516,11 +516,11 @@ def test_novogrudok_second_generation_path_is_one_row(client):
     assert saved.status_code == 303
     assert urlparse(saved.headers["location"]).path == elder
     shown = client.get(elder, follow_redirects=False)
-    assert f"Сохранённая связь: {phrase}. Расстояние в поколениях: 2." in _visible(shown.text)
-    assert "Гипотеза по cM:" in shown.text
-    hypothesis = shown.text.split("Гипотеза по cM:", 1)[1].split("</p>", 1)[0]
-    assert "мать матери" not in hypothesis
-    assert "внук или внучка" in hypothesis
+    assert f"Захаваная сувязь: {phrase}. Адлегласць у пакаленнях: 2." in _visible(shown.text)
+    assert "Гіпотэза паводле cM:" in shown.text
+    hypothesis = shown.text.split("Гіпотэза паводле cM:", 1)[1].split("</p>", 1)[0]
+    assert "маці маці" not in hypothesis
+    assert "унук або ўнучка" in hypothesis
     ged = client.get(f"/s/{space_id}/gedmatch/clusters/GMOTHER1/GCHILD01", follow_redirects=False)
     assert ged.status_code == 200
     assert phrase in ged.text
@@ -531,8 +531,8 @@ def test_novogrudok_second_generation_path_is_one_row(client):
     assert phrase in _visible(public.text)
     assert f"{row} (" not in public.text
     assert f"{column} (" not in public.text
-    assert "Расстояние в поколениях: 2." in public.text
-    assert "Сохранить связь" not in public.text
+    assert "Адлегласць у пакаленнях: 2." in public.text
+    assert "Захаваць сувязь" not in public.text
     assert 'name="relation"' not in public.text
     assert KINSHIP_EDITOR_EMAIL not in public.text
 
@@ -555,7 +555,7 @@ def test_novogrudok_second_generation_path_is_one_row(client):
     finally:
         db.close()
     child_page = client.get(younger, follow_redirects=False)
-    assert f"Сохранённая связь: {phrase}. Расстояние в поколениях: 2." in _visible(child_page.text)
+    assert f"Захаваная сувязь: {phrase}. Адлегласць у пакаленнях: 2." in _visible(child_page.text)
     elder_page = client.get(elder, follow_redirects=False)
     assert phrase in elder_page.text
     ged_child = client.get(f"/s/{space_id}/gedmatch/clusters/GCHILD01/GMOTHER1", follow_redirects=False)
@@ -565,7 +565,7 @@ def test_novogrudok_second_generation_path_is_one_row(client):
     merged = apply_manual(forecast, "gp_mm_f", "GMOTHER1", "GMOTHER1", "GCHILD01")
     assert merged["generation_distance"] == 2
     assert merged["conclusion_relation"] == "gp_mm_f"
-    assert "мать матери" not in merged["hypothesis"]["summary"]
+    assert "маці маці" not in merged["hypothesis"]["summary"]
     flipped = apply_manual(forecast, "gp_mm_f", "GMOTHER1", "GCHILD01", "GMOTHER1")
     assert flipped["generation_distance"] == 2
     assert flipped["saved_choice"] == "mm_f:R"
@@ -588,11 +588,11 @@ def test_pair_form_assigns_grandmother_and_granddaughter(client):
     client.post("/logout", follow_redirects=False)
 
     pair = f"/novogrudok/{row}/{column}"
-    granddaughter = f"{row} — бабушка (мать матери), {column} — внучка"
-    swapped = f"{column} — бабушка (мать матери), {row} — внучка"
+    granddaughter = f"{row} — бабуля (маці маці), {column} — унучка"
+    swapped = f"{column} — бабуля (маці маці), {row} — унучка"
     anon = client.get(pair, follow_redirects=False)
     assert anon.status_code == 200
-    assert "Сохранить связь" not in anon.text
+    assert "Захаваць сувязь" not in anon.text
     assert 'action="/novogrudok/kinship"' not in anon.text
     assert 'name="relation"' not in anon.text
     assert KINSHIP_EDITOR_EMAIL not in anon.text
@@ -618,10 +618,10 @@ def test_pair_form_assigns_grandmother_and_granddaughter(client):
     client.post("/logout", follow_redirects=False)
     public = client.get(pair, follow_redirects=False)
     assert public.status_code == 200
-    assert f"Сохранённая связь: {granddaughter}. Расстояние в поколениях: 2." in _visible(public.text)
+    assert f"Захаваная сувязь: {granddaughter}. Адлегласць у пакаленнях: 2." in _visible(public.text)
     assert "Ольга" not in public.text
     assert f"{column} (" not in public.text
-    assert "Сохранить связь" not in public.text
+    assert "Захаваць сувязь" not in public.text
     assert 'name="relation"' not in public.text
 
     login(client)
@@ -642,13 +642,13 @@ def test_pair_form_assigns_grandmother_and_granddaughter(client):
     finally:
         db.close()
     shown = client.get(pair, follow_redirects=False)
-    assert f"Сохранённая связь: {swapped}. Расстояние в поколениях: 2." in _visible(shown.text)
+    assert f"Захаваная сувязь: {swapped}. Адлегласць у пакаленнях: 2." in _visible(shown.text)
     assert "Ольга" not in shown.text
     forecast = forecast_pair({(row, column): (1700.0, None)}, row, column)
     merged = apply_manual(forecast, "gp_mm_f", column, row, column)
     assert merged["generation_distance"] == 2
-    assert "мать матери" not in merged["hypothesis"]["summary"]
-    assert "внук или внучка" in merged["hypothesis"]["summary"]
+    assert "маці маці" not in merged["hypothesis"]["summary"]
+    assert "унук або ўнучка" in merged["hypothesis"]["summary"]
 
 
 def test_novogrudok_pair_shows_sex_and_keeps_manual_link(client):
@@ -665,14 +665,14 @@ def test_novogrudok_pair_shows_sex_and_keeps_manual_link(client):
     pair = f"/novogrudok/{row}/{column}"
     anon = client.get(pair, follow_redirects=False)
     assert anon.status_code == 200
-    assert f"{row} — мать, {column} — дочь" in _visible(anon.text)
-    assert f"{column} — мать, {row} — дочь" in _visible(anon.text)
+    assert f"{row} — маці, {column} — дачка" in _visible(anon.text)
+    assert f"{column} — маці, {row} — дачка" in _visible(anon.text)
     assert "*Khvojnitskaya Elena" not in anon.text
     assert "*Furs Nina" not in anon.text
     assert f'href="{_gedmatch_kit(row)}"' in anon.text
     assert f'href="{_gedmatch_kit(column)}"' in anon.text
     assert "сын" not in anon.text
-    assert "Сохранить связь" not in anon.text
+    assert "Захаваць сувязь" not in anon.text
 
     login(client)
     _set_email(client, "admin", KINSHIP_EDITOR_EMAIL)
@@ -683,12 +683,12 @@ def test_novogrudok_pair_shows_sex_and_keeps_manual_link(client):
     )
     assert saved.status_code == 303
     shown = client.get(pair, follow_redirects=False)
-    assert f"Сохранённая связь: {row} и {column} — не родственники." in _visible(shown.text)
-    hypothesis = _visible(shown.text.split("Гипотеза по cM:", 1)[1].split("</p>", 1)[0])
-    assert f"{row} — мать, {column} — дочь" in hypothesis
+    assert f"Захаваная сувязь: {row} і {column} — не сваякі." in _visible(shown.text)
+    hypothesis = _visible(shown.text.split("Гіпотэза паводле cM:", 1)[1].split("</p>", 1)[0])
+    assert f"{row} — маці, {column} — дачка" in hypothesis
     assert "*Khvojnitskaya Elena" not in shown.text
     assert "*Furs Nina" not in shown.text
-    assert "не родственники" not in hypothesis
+    assert "не сваякі" not in hypothesis
 
 
 def _kit_sex(client, kit: str) -> str:
@@ -722,10 +722,10 @@ def test_novogrudok_forecast_block_without_manual_link(client):
     pair = f"/novogrudok/{row}/{column}"
     page = client.get(pair, follow_redirects=False)
     assert page.status_code == 200
-    assert "<h2>Прогноз родства</h2>" in page.text
-    assert "гипотез" in page.text
-    assert "Сохранённая связь" not in page.text
-    assert "брат и сестра" in page.text
+    assert "<h2>Прагноз сваяцтва</h2>" in page.text
+    assert "гіпотэз" in page.text
+    assert "Захаваная сувязь" not in page.text
+    assert "брат і сястра" in page.text
     assert "Elena" not in page.text
     assert "Ivan" not in page.text
     assert f'href="{_gedmatch_kit(row)}"' in page.text
@@ -735,8 +735,8 @@ def test_novogrudok_forecast_block_without_manual_link(client):
 
     missing = client.get("/novogrudok/NONE0001/NONE0002", follow_redirects=False)
     assert missing.status_code == 200
-    assert "<h2>Прогноз родства</h2>" in missing.text
-    assert "Эти наборы не сравнивались, прогноз родства не строится." in missing.text
+    assert "<h2>Прагноз сваяцтва</h2>" in missing.text
+    assert "Гэтыя наборы не параўноўваліся, прагноз сваяцтва не будуецца." in missing.text
     for word in ("мать", "отец", "дочь", "сын", "брат", "сестра", "бабушка", "дедушка", "внук", "внучка"):
         assert word not in missing.text
 
@@ -749,11 +749,11 @@ def test_novogrudok_forecast_block_without_manual_link(client):
     )
     assert saved.status_code == 303
     shown = client.get(pair, follow_redirects=False)
-    assert f"Сохранённая связь: {row} и {column} — не родственники." in _visible(shown.text)
+    assert f"Захаваная сувязь: {row} і {column} — не сваякі." in _visible(shown.text)
     assert "Elena" not in shown.text
     assert "Ivan" not in shown.text
-    assert "<h2>Прогноз родства</h2>" in shown.text
-    assert "Гипотеза по cM:" in shown.text
+    assert "<h2>Прагноз сваяцтва</h2>" in shown.text
+    assert "Гіпотэза паводле cM:" in shown.text
     assert _kit_sex(client, row) == ""
     assert _kit_sex(client, column) == ""
 
@@ -773,12 +773,12 @@ def test_stored_kit_sex_overrides_name(client):
     page = client.get(f"/novogrudok/{row}/{column}", follow_redirects=False)
     assert page.status_code == 200
     visible = _visible(page.text)
-    assert f"{row} — мать, {column} — сын" in visible
-    assert f"{column} — отец, {row} — дочь" in visible
-    assert f"{row} — мать, {column} — дочь" not in visible
-    assert f"{column} — мать, {row} — дочь" not in visible
-    assert f"{row} — отец" not in visible
-    assert f"{column} — мать" not in visible
+    assert f"{row} — маці, {column} — сын" in visible
+    assert f"{column} — бацька, {row} — дачка" in visible
+    assert f"{row} — маці, {column} — дачка" not in visible
+    assert f"{column} — маці, {row} — дачка" not in visible
+    assert f"{row} — бацька" not in visible
+    assert f"{column} — маці" not in visible
     assert "Ivan" not in page.text
     assert "Elena" not in page.text
     assert _kit_sex(client, row) == "F"
@@ -817,9 +817,9 @@ def test_linked_person_sex_is_not_copied_onto_the_kit(client):
     page = client.get(f"/novogrudok/{row}/{column}", follow_redirects=False)
     assert page.status_code == 200
     visible = _visible(page.text)
-    assert "мать" not in visible
-    assert "дочь" not in visible
-    assert f"{column} — отец" in visible or f"{column} — сын" in visible
+    assert "маці" not in visible
+    assert "дачка" not in visible
+    assert f"{column} — бацька" in visible or f"{column} — сын" in visible
     assert "Elena" not in page.text
     assert "Ivan" not in page.text
     assert _kit_sex(client, column) == ""
@@ -893,11 +893,11 @@ def test_potential_kits_are_marked_and_keep_saved_matches(client, monkeypatch):
     _add_hit(client, 1, "YA5555555", "QW2222222", 40.0, gen=7.1)
     page = client.get("/novogrudok", follow_redirects=False)
     assert page.status_code == 200
-    assert "Исследовано 1/2 наборов" in page.text
-    assert "2 кластеров, 2 наборов" in page.text
-    assert "Красным отмечены 2 наборов" in page.text
-    assert "не добавлены в новогрудский список" in page.text
-    assert "потенциальные носители новогрудского ДНК" in page.text
+    assert "Даследавана набораў: 1/2" in page.text
+    assert "Кластараў: 2, набораў: 2" in page.text
+    assert "Чырвоным пазначаны наборы: 2" in page.text
+    assert "не дададзены ў навагрудскі спіс" in page.text
+    assert "магчымыя носьбіты навагрудскага ДНК" in page.text
     columns = re.findall(
         r'<th class="([^"]*)"[^>]*scope="col"><span class="novogrudok-col"><a class="novogrudok-kit"[^>]*>([^<]+)</a>',
         page.text,
@@ -940,9 +940,9 @@ def test_novogrudok_page_reuses_cached_html(client, monkeypatch):
     logged = client.get("/novogrudok", follow_redirects=False)
     assert logged.status_code == 200
     assert calls["n"] == 1
-    assert "Мой аккаунт" in logged.text
+    assert "Мой акаўнт" in logged.text
     assert 'href="/register"' not in logged.text
-    assert "Привяжите почту" in logged.text
+    assert "Прывяжыце пошту" in logged.text
     assert 'href="#content" inert' in logged.text
     shown = client.get("/novogrudok?show=cm", follow_redirects=False)
     assert shown.status_code == 200
@@ -965,13 +965,13 @@ def test_mine_matches_button_and_filter(client, monkeypatch):
         lambda: ["A1111111", "B2222222", "D4444444", "C3333333"],
     )
     guest = client.get("/novogrudok", follow_redirects=False)
-    assert "только мои совпадения" not in guest.text
+    assert "толькі мае супадзенні" not in guest.text
 
     login(client)
     created = client.post("/admin/spaces", data={"name": "Мои", "add_self": "on"}, follow_redirects=True)
     assert find_space_id(created.text, "Мои") == 1
     without_kit = client.get("/novogrudok", follow_redirects=False)
-    assert "только мои совпадения" not in without_kit.text
+    assert "толькі мае супадзенні" not in without_kit.text
 
     _set_kit(client, "admin", "A1111111")
     _add_hit(client, 1, "A1111111", "B2222222", 120.0, 2.0)
@@ -980,12 +980,12 @@ def test_mine_matches_button_and_filter(client, monkeypatch):
     _add_hit(client, 1, "D4444444", "B2222222", 90.0, 2.5)
     _add_hit(client, 1, "B2222222", "C3333333", 20.0, 4.0)
     shown = client.get("/novogrudok", follow_redirects=False)
-    assert "только мои совпадения" in shown.text
+    assert "толькі мае супадзенні" in shown.text
     assert 'href="/novogrudok?mine=1"' in shown.text
 
     mine = client.get("/novogrudok?mine=1", follow_redirects=False)
     assert mine.status_code == 200
-    assert "Показаны кластеры набора A1111111 и совпадения между всеми, кто здесь есть." in mine.text
+    assert "Паказаны кластары набора A1111111 і супадзенні паміж усімі, хто тут ёсць." in mine.text
     columns, rows = _matrix_headers(mine.text)
     listed = {kit for _css, kits in columns for kit in kits}
     assert listed == {"A1111111", "B2222222", "D4444444"}
@@ -1023,13 +1023,13 @@ def test_project_kits_are_listed_without_the_potential_mark(client, monkeypatch)
     monkeypatch.setattr("app.routes.novogrudok.load_potential_kits", lambda: ["UK4444444", "YA5555555"])
     page = client.get("/novogrudok", follow_redirects=False)
     assert page.status_code == 200
-    assert "2 наборов" in page.text
+    assert "набораў: 2" in page.text
     columns, rows = _matrix_headers(page.text)
     marked = {kit for css, kits in columns if "novogrudok-potential" in css for kit in kits}
     listed = {kit for _css, kits in columns for kit in kits}
     assert listed == {"A1111111", "UK4444444", "YA5555555"}
     assert marked == {"YA5555555"}
-    assert "Красным отмечены 1 наборов" in page.text
+    assert "Чырвоным пазначаны наборы: 1" in page.text
 
 
 def test_strong_cluster_kits_are_placed_and_repeat_uploads_share_a_cell(client, monkeypatch):

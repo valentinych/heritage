@@ -47,7 +47,7 @@ def require_user(request: Request, db: Session = Depends(get_db)) -> User:
 
 def require_admin(user: User = Depends(require_user)) -> User:
     if not user.is_admin:
-        raise HTTPException(status_code=404, detail="Страница не найдена.")
+        raise HTTPException(status_code=404, detail="Старонка не знойдзена.")
     return user
 
 
@@ -72,7 +72,7 @@ def require_space(
             select(Membership).where(Membership.user_id == user.id, Membership.space_id == space.id)
         )
     if space is None or member is None:
-        raise HTTPException(status_code=404, detail="Пространство не найдено.")
+        raise HTTPException(status_code=404, detail="Прастора не знойдзена.")
     request.state.spaces = getattr(request.state, "spaces", [])
     return space
 
@@ -80,29 +80,29 @@ def require_space(
 def get_tree(db: Session, space_id: int, tree_id: int) -> Tree:
     tree = db.get(Tree, tree_id)
     if tree is None or tree.space_id != space_id:
-        raise HTTPException(status_code=404, detail="Дерево не найдено.")
+        raise HTTPException(status_code=404, detail="Дрэва не знойдзена.")
     return tree
 
 
 def get_person(db: Session, space_id: int, person_id: int) -> tuple[Person, Tree]:
     person = db.get(Person, person_id)
     if person is None:
-        raise HTTPException(status_code=404, detail="Человек не найден.")
+        raise HTTPException(status_code=404, detail="Чалавек не знойдзены.")
     tree = db.get(Tree, person.tree_id)
     if tree is None or tree.space_id != space_id:
-        raise HTTPException(status_code=404, detail="Человек не найден.")
+        raise HTTPException(status_code=404, detail="Чалавек не знойдзены.")
     return person, tree
 
 
 def get_dataset(db: Session, space_id: int, dataset_id: int) -> Dataset:
     dataset = db.get(Dataset, dataset_id)
     if dataset is None or dataset.space_id != space_id:
-        raise HTTPException(status_code=404, detail="Таблица не найдена.")
+        raise HTTPException(status_code=404, detail="Табліца не знойдзена.")
     return dataset
 
 
 def get_link(db: Session, space_id: int, link_id: int) -> PersonLink:
     link = db.get(PersonLink, link_id)
     if link is None or link.space_id != space_id:
-        raise HTTPException(status_code=404, detail="Связь не найдена.")
+        raise HTTPException(status_code=404, detail="Сувязь не знойдзена.")
     return link

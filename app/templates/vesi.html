@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Города и веси{% endblock %}
+{% block title %}Гарады і вёскі{% endblock %}
 {% block extra_head %}
 <link rel="stylesheet" href="/mogilki/vendor/leaflet.css">
 <link rel="stylesheet" href="/mogilki/vendor/leaflet.markercluster.css">
@@ -7,24 +7,24 @@
 {% endblock %}
 {% block page_class %} page-vesi{% endblock %}
 {% block body %}
-<h1>Города и веси</h1>
-<p>Населённые пункты Беларуси и соседние. У каждого пункта свои артефакты: кладбища и парафии.</p>
+<h1>Гарады і вёскі</h1>
+<p>Населеныя пункты Беларусі і суседнія. У кожнага пункта свае артэфакты: могілкі і парафіі.</p>
 <form id="find" class="vesi-find" role="search">
-  <label class="field" for="find-query">Населённый пункт
+  <label class="field" for="find-query">Населены пункт
     <input id="find-query" name="q" type="search" autocomplete="off" enterkeyhint="search">
   </label>
 </form>
 <p id="find-status" class="help" role="status"></p>
 <ul id="find-results" class="vesi-results"></ul>
-<div id="map" class="vesi-map" role="region" aria-label="Карта населённых пунктов"></div>
-<p class="help">Подложка © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>.</p>
-<h2 id="artifact-heading" tabindex="-1">Артефакты</h2>
-<p id="artifact-status" role="status">Выберите населённый пункт на карте или найдите его по названию.</p>
+<div id="map" class="vesi-map" role="region" aria-label="Мапа населеных пунктаў"></div>
+<p class="help">Падкладка © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>.</p>
+<h2 id="artifact-heading" tabindex="-1">Артэфакты</h2>
+<p id="artifact-status" role="status">Выберыце населены пункт на мапе або знайдзіце яго па назве.</p>
 <ul id="artifacts" class="vesi-artifacts"></ul>
 <section id="unbound" class="vesi-unbound stack" aria-labelledby="unbound-heading">
-  <h2 id="unbound-heading">Без населённого пункта</h2>
+  <h2 id="unbound-heading">Без населенага пункта</h2>
   {% if unbound %}
-  <p role="status">Артефактов без населённого пункта: {{ unbound|length }}.</p>
+  <p role="status">Артэфактаў без населенага пункта: {{ unbound|length }}.</p>
   <ul class="vesi-artifacts">
     {% for artifact in unbound %}
     <li class="vesi-artifact" data-artifact-id="{{ artifact.id }}">
@@ -37,9 +37,9 @@
         <span>{{ artifact.name }}</span>
         {% endif %}
         {% if artifact.get("kind") == "parish" %}
-        <span class="vesi-kind"><span aria-hidden="true">⛪</span><span>парафия</span></span>
+        <span class="vesi-kind"><span aria-hidden="true">⛪</span><span>парафія</span></span>
         {% else %}
-        <span class="vesi-kind"><span aria-hidden="true">🪦</span><span>кладбище</span></span>
+        <span class="vesi-kind"><span aria-hidden="true">🪦</span><span>могілкі</span></span>
         {% endif %}
       </div>
       <span class="status">
@@ -50,26 +50,26 @@
       {% include "partials/vesi_parish.html" %}
       {% endif %}
       {% if not artifact.has_point %}
-      <p class="help">Координат нет.</p>
+      <p class="help">Каардынат няма.</p>
       {% elif can_bind %}
       <form method="post" action="/vesi/bind" class="vesi-bind">
         <input type="hidden" name="artifact_id" value="{{ artifact.id }}">
-        <label class="field" for="bind-{{ loop.index }}">Населённый пункт, {{ artifact.name }}
+        <label class="field" for="bind-{{ loop.index }}">Населены пункт, {{ artifact.name }}
           <select id="bind-{{ loop.index }}" name="settlement_id" required>
-            <option value="">Выберите населённый пункт</option>
+            <option value="">Выберыце населены пункт</option>
             {% for item in artifact.suggestions %}
             <option value="{{ item.id }}">{{ item.name }}, {{ item.km }} км</option>
             {% endfor %}
           </select>
         </label>
-        <button class="button-primary" type="submit">Привязать</button>
+        <button class="button-primary" type="submit">Прывязаць</button>
       </form>
       {% endif %}
     </li>
     {% endfor %}
   </ul>
   {% else %}
-  <p role="status">Все артефакты привязаны к населённым пунктам.</p>
+  <p role="status">Усе артэфакты прывязаны да населеных пунктаў.</p>
   {% endif %}
 </section>
 <script src="/mogilki/vendor/leaflet.js"></script>

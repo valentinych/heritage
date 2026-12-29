@@ -65,7 +65,7 @@ def _map_for_request(request: Request, db: Session) -> dict:
     layers.append(
         {
             "id": "mine",
-            "name": "Мои объекты",
+            "name": "Мае аб’екты",
             "color": "#7C3AED",
             "on": True,
             "names": [item["name"] for item in _mine_cemeteries(db, user.id)],

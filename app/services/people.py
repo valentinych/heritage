@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.models import LINK_CONFIRMED, Family, Person, PersonLink, Tree, family_child
 
-SEX_LABEL = {"M": "мужчина", "F": "женщина"}
+SEX_LABEL = {"M": "мужчына", "F": "жанчына"}
 
 
 def person_card(db: Session, person: Person, tree: Tree) -> dict[str, object]:
@@ -66,7 +66,7 @@ def person_card(db: Session, person: Person, tree: Tree) -> dict[str, object]:
         confirmed.append({"person": other, "tree": other_tree})
 
     return {
-        "sex_label": SEX_LABEL.get(person.sex, "не указан"),
+        "sex_label": SEX_LABEL.get(person.sex, "не пазначаны"),
         "parent_groups": parent_groups,
         "spouse_groups": spouse_groups,
         "confirmed_links": confirmed,

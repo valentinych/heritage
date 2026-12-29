@@ -44,21 +44,21 @@ from app.util import paginate, pager, utcnow
 router = APIRouter()
 
 BACK = {
-    KIND_MATCHES: ("dna", "К матчам ДНК"),
-    KIND_CLUSTERS: ("clusters", "К кластерам"),
-    KIND_LINKS: ("links", "К связям"),
+    KIND_MATCHES: ("dna", "Да супадзенняў ДНК"),
+    KIND_CLUSTERS: ("clusters", "Да кластараў"),
+    KIND_LINKS: ("links", "Да сувязей"),
 }
 
 STATUS_FLASH = {
-    "confirmed": "Связь подтверждена.",
-    "rejected": "Связь отклонена.",
-    "proposed": "Связь возвращена в предложенные.",
+    "confirmed": "Сувязь пацверджана.",
+    "rejected": "Сувязь адхілена.",
+    "proposed": "Сувязь вернута ў прапанаваныя.",
 }
 
 EMPTY_LINKS = {
-    "proposed": "Предложенных связей нет.",
-    "confirmed": "Подтверждённых связей нет.",
-    "rejected": "Отклонённых связей нет.",
+    "proposed": "Прапанаваных сувязей няма.",
+    "confirmed": "Пацверджаных сувязей няма.",
+    "rejected": "Адхіленых сувязей няма.",
 }
 
 
@@ -150,7 +150,7 @@ async def _upload(
     replace_same_owner: bool = False,
 ):
     try:
-        filename, content = await read_upload(file, TABLE_SUFFIXES, "Нужен файл CSV или Excel (.csv, .xlsx).")
+        filename, content = await read_upload(file, TABLE_SUFFIXES, "Патрэбны файл CSV або Excel (.csv, .xlsx).")
     except ValueError as exc:
         return redirect(request, f"/s/{space.id}/{section_slug}", str(exc), kind="error")
     return _store_table(
@@ -452,7 +452,7 @@ async def upload_clusters(
         filename, content = await read_upload(
             file,
             CLUSTER_SUFFIXES,
-            "Нужен файл CSV, Excel или HTML AutoClusters.",
+            "Патрэбны файл CSV, Excel або HTML AutoClusters.",
         )
     except ValueError as exc:
         return redirect(request, f"/s/{space.id}/clusters", str(exc), kind="error")
@@ -463,7 +463,7 @@ async def upload_clusters(
         return redirect(request, f"/s/{space.id}/clusters", str(exc), kind="error")
     if parsed is None:
         if suffix in {".html", ".htm"}:
-            return redirect(request, f"/s/{space.id}/clusters", "В файле нет матрицы AutoClusters.", kind="error")
+            return redirect(request, f"/s/{space.id}/clusters", "У файле няма матрыцы AutoClusters.", kind="error")
         return _store_table(
             request,
             db,
@@ -501,7 +501,7 @@ async def upload_clusters(
     return redirect(
         request,
         f"/s/{space.id}/clusters/{dataset.id}/matrix",
-        f"Загружено кластеров: {_cluster_count(parsed)}. Совпадений: {len(parsed.pairs)}.",
+        f"Загружана кластараў: {_cluster_count(parsed)}. Супадзенняў: {len(parsed.pairs)}.",
     )
 
 
@@ -519,10 +519,10 @@ def cluster_matrix(
 ):
     dataset = get_dataset(db, space.id, dataset_id)
     if dataset.kind != KIND_CLUSTERS or dataset.status != "ready":
-        raise HTTPException(status_code=404, detail="Таблица не найдена.")
+        raise HTTPException(status_code=404, detail="Табліца не знойдзена.")
     rows, pair_count = _matrix_rows(db, dataset)
     if not rows:
-        raise HTTPException(status_code=404, detail="Таблица не найдена.")
+        raise HTTPException(status_code=404, detail="Табліца не знойдзена.")
     return render(
         request,
         "cluster_matrix.html",
@@ -553,11 +553,11 @@ def cluster_pair(
         or pair.dataset_id != dataset.id
         or pair.space_id != space.id
     ):
-        raise HTTPException(status_code=404, detail="Совпадение не найдено.")
+        raise HTTPException(status_code=404, detail="Супадзенне не знойдзена.")
     left = db.get(ClusterMember, pair.member_low_id)
     right = db.get(ClusterMember, pair.member_high_id)
     if left is None or right is None:
-        raise HTTPException(status_code=404, detail="Совпадение не найдено.")
+        raise HTTPException(status_code=404, detail="Супадзенне не знойдзена.")
     return render(
         request,
         "cluster_pair.html",
@@ -584,10 +584,10 @@ def set_cluster_self(
             chosen = owner_name
             break
     if not chosen:
-        return redirect(request, f"/s/{space.id}/clusters", "Сначала укажите этого человека в «Чьи кластеры».", kind="error")
+        return redirect(request, f"/s/{space.id}/clusters", "Спачатку пазначце гэтага чалавека ў «Чые кластары».", kind="error")
     space.cluster_self = chosen[:500]
     db.commit()
-    return redirect(request, f"/s/{space.id}/clusters", "Вы указаны в схеме кластеров.")
+    return redirect(request, f"/s/{space.id}/clusters", "Вы пазначаны ў схеме кластараў.")
 
 
 def _people_page(db, data_dir, space_id: int, query: str, page: int, status: str):
@@ -714,7 +714,7 @@ async def import_geneteka(
         try:
             payload = await request.json()
         except json.JSONDecodeError:
-            raise HTTPException(status_code=400, detail="Некорректный индекс.") from None
+            raise HTTPException(status_code=400, detail="Некарэктны індэкс.") from None
         try:
             loaded = load_from_payload(payload)
         except ValueError as exc:
@@ -733,7 +733,7 @@ async def import_geneteka(
         return redirect(
             request,
             f"/s/{space.id}/links",
-            f"Не удалось открыть Geneteka. {local_hint(space.id)}",
+            f"Не ўдалося адкрыць Geneteka. {local_hint(space.id)}",
             kind="error",
         )
     message, error = _save_geneteka(request, db, space, user, loaded)
@@ -761,7 +761,7 @@ def _columns_response(
         preview = rows[:5]
         fields = _field_views(dataset.kind, headers, _saved_map(dataset))
     except FileNotFoundError:
-        error = error or "Файл не найден."
+        error = error or "Файл не знойдзены."
     except ValueError as exc:
         error = error or str(exc)
     slug, label = BACK[dataset.kind]
@@ -819,11 +819,11 @@ async def save_columns(
         db.commit()
     except (ValueError, FileNotFoundError) as exc:
         db.rollback()
-        message = "Файл не найден." if isinstance(exc, FileNotFoundError) else str(exc)
+        message = "Файл не знойдзены." if isinstance(exc, FileNotFoundError) else str(exc)
         return _columns_response(request, db, space, user, dataset, error=message, status_code=400)
-    message = "Столбцы сохранены."
+    message = "Слупкі захаваны."
     if summary:
-        message = f"Столбцы сохранены. {summary}"
+        message = f"Слупкі захаваны. {summary}"
     return redirect(request, f"/s/{space.id}/{BACK[dataset.kind][0]}", message)
 
 
@@ -838,7 +838,7 @@ def delete_dataset(
     dataset = get_dataset(db, space.id, dataset_id)
     kind = dataset.kind
     remove_dataset(db, request.app.state.settings.data_dir, dataset)
-    return redirect(request, f"/s/{space.id}/{BACK[kind][0]}", "Таблица удалена.")
+    return redirect(request, f"/s/{space.id}/{BACK[kind][0]}", "Табліца выдалена.")
 
 
 @router.get("/s/{space_id}/files/datasets/{dataset_id}")
@@ -853,7 +853,7 @@ def download_dataset(
     try:
         path = resolve_path(request.app.state.settings.data_dir, dataset.stored_path)
     except FileNotFoundError:
-        raise HTTPException(status_code=404, detail="Файл не найден.") from None
+        raise HTTPException(status_code=404, detail="Файл не знойдзены.") from None
     return FileResponse(path, filename=dataset.filename, content_disposition_type="attachment")
 
 
@@ -879,10 +879,10 @@ def run_match(
 ):
     dataset = get_dataset(db, space.id, dataset_id)
     if dataset.kind != KIND_LINKS or dataset.status != "ready":
-        raise HTTPException(status_code=404, detail="Таблица не найдена.")
+        raise HTTPException(status_code=404, detail="Табліца не знойдзена.")
     summary = match_dataset(db, dataset)
     db.commit()
-    return redirect(request, f"/s/{space.id}/links", f"Поиск завершён. {summary}")
+    return redirect(request, f"/s/{space.id}/links", f"Пошук завершаны. {summary}")
 
 
 @router.post("/s/{space_id}/links/{link_id}/status")
@@ -896,7 +896,7 @@ def set_link_status(
     db: Session = Depends(get_db),
 ):
     if status not in LINK_STATUSES:
-        raise HTTPException(status_code=400, detail="Неизвестный статус.")
+        raise HTTPException(status_code=400, detail="Невядомы статус.")
     link = get_link(db, space.id, link_id)
     link.status = status
     db.commit()

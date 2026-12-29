@@ -224,7 +224,7 @@ def _find_kinship(db: Session, space_id: int, source: str, match: str) -> GedMat
 
 def _require_kinship_editor(user: User) -> None:
     if not can_edit_kinship(user):
-        raise HTTPException(status_code=403, detail="Недостаточно прав.")
+        raise HTTPException(status_code=403, detail="Недастаткова правоў.")
 
 
 def _known_pair(db: Session, space_id: int, source: str, match: str) -> bool:
@@ -284,7 +284,7 @@ def create_gedmatch_matrix(
 ):
     cleaned = " ".join(name.split())
     if not cleaned:
-        return redirect(request, f"/s/{space.id}/gedmatch", "Укажите имя матрицы.", "error")
+        return redirect(request, f"/s/{space.id}/gedmatch", "Пазначце імя матрыцы.", "error")
     taken = db.scalar(
         select(GedMatchMatrix.id).where(
             GedMatchMatrix.space_id == space.id,
@@ -292,7 +292,7 @@ def create_gedmatch_matrix(
         )
     )
     if taken is not None:
-        return redirect(request, f"/s/{space.id}/gedmatch", "Матрица с таким именем уже есть.", "error")
+        return redirect(request, f"/s/{space.id}/gedmatch", "Матрыца з такім імем ужо ёсць.", "error")
     stored = set(_kits(db, space.id))
     picked: list[str] = []
     for item in kit:
@@ -305,7 +305,7 @@ def create_gedmatch_matrix(
     for code in picked:
         db.add(GedMatchMatrixKit(matrix_id=row.id, kit=code))
     db.commit()
-    return redirect(request, f"/s/{space.id}/gedmatch?matrix={row.id}", "Матрица создана.")
+    return redirect(request, f"/s/{space.id}/gedmatch?matrix={row.id}", "Матрыца створана.")
 
 
 @router.post("/s/{space_id}/gedmatch/matrices/join")
@@ -319,7 +319,7 @@ async def join_gedmatch_matrix(
     name = str(payload.get("name") or "")
     kit = str(payload.get("kit") or "")
     if not " ".join(name.split()) or not kit.strip():
-        raise HTTPException(status_code=400, detail="Нужны name и kit.")
+        raise HTTPException(status_code=400, detail="Патрэбны name і kit.")
     assign_matrix_kit(db, space.id, name, kit)
     return {"ok": True}
 
@@ -363,7 +363,7 @@ def gedmatch_cluster_pair(
 ):
     match = cluster_match(db, space.id, source_kit, match_kit)
     if match is None:
-        raise HTTPException(status_code=404, detail="Совпадение не найдено.")
+        raise HTTPException(status_code=404, detail="Супадзенне не знойдзена.")
     forecast, names = forecast_for_pair(
         db,
         space.id,
@@ -410,13 +410,13 @@ def save_gedmatch_kinship(
     match = _clean_kit(match_kit)
     back = f"/s/{space.id}/gedmatch"
     if not source or not match or source == match or not _known_pair(db, space.id, source, match):
-        return redirect(request, back, "Укажите два разных набора из совпадений.", "error")
+        return redirect(request, back, "Пазначце два розныя наборы з супадзенняў.", "error")
     stored_choice = store_kinship_choice(relation, source, match)
     if stored_choice is None:
         return redirect(
             request,
             f"/s/{space.id}/gedmatch/clusters/{quote(source, safe='')}/{quote(match, safe='')}",
-            "Неизвестная связь.",
+            "Невядомая сувязь.",
             "error",
         )
     stored, parent_kit = stored_choice
@@ -439,7 +439,7 @@ def save_gedmatch_kinship(
     return redirect(
         request,
         f"/s/{space.id}/gedmatch/clusters/{quote(source, safe='')}/{quote(match, safe='')}",
-        "Связь сохранена.",
+        "Сувязь захавана.",
     )
 
 
@@ -457,13 +457,13 @@ def delete_gedmatch_kinship(
     match = _clean_kit(match_kit)
     row = _find_kinship(db, space.id, source, match) if source and match else None
     if row is None:
-        return redirect(request, f"/s/{space.id}/gedmatch", "Такой связи нет.", "error")
+        return redirect(request, f"/s/{space.id}/gedmatch", "Такой сувязі няма.", "error")
     db.delete(row)
     db.commit()
     target = f"/s/{space.id}/gedmatch/clusters/{quote(source, safe='')}/{quote(match, safe='')}"
     if cluster_match(db, space.id, source, match) is None:
         target = f"/s/{space.id}/gedmatch"
-    return redirect(request, target, "Связь удалена.")
+    return redirect(request, target, "Сувязь выдалена.")
 
 
 @router.post("/s/{space_id}/gedmatch")
@@ -477,7 +477,7 @@ async def upload_gedmatch(
 ):
     raw = await file.read()
     if len(raw) > 8_000_000:
-        raise HTTPException(status_code=400, detail="Файл слишком большой.")
+        raise HTTPException(status_code=400, detail="Файл занадта вялікі.")
     try:
         text = raw.decode("utf-8")
     except UnicodeDecodeError:
@@ -489,7 +489,7 @@ async def upload_gedmatch(
     owner = parse_kit_owner(text)
     source = kit.strip().upper() or (owner or {}).get("kit") or "KIT"
     stored = replace_hits(db, space.id, source, rows, owner)
-    return redirect(request, f"/s/{space.id}/gedmatch?kit={source}", f"Сохранено совпадений: {stored}.")
+    return redirect(request, f"/s/{space.id}/gedmatch?kit={source}", f"Захавана супадзенняў: {stored}.")
 
 
 @router.post("/s/{space_id}/gedmatch/import")
@@ -504,11 +504,11 @@ async def import_gedmatch(
     rows = payload.get("rows")
     owner = payload.get("owner")
     if not source or not isinstance(rows, list):
-        raise HTTPException(status_code=400, detail="Нужны source_kit и rows.")
+        raise HTTPException(status_code=400, detail="Патрэбны source_kit і rows.")
     if owner is not None and not isinstance(owner, dict):
-        raise HTTPException(status_code=400, detail="Нужны source_kit и rows.")
+        raise HTTPException(status_code=400, detail="Патрэбны source_kit і rows.")
     stored = replace_hits(db, space.id, source, rows, owner)
-    return {"message": f"Сохранено совпадений: {stored}.", "stored": stored}
+    return {"message": f"Захавана супадзенняў: {stored}.", "stored": stored}
 
 
 @router.post("/s/{space_id}/gedmatch/{hit_id}/link")
@@ -524,7 +524,7 @@ def link_hit(
 ):
     hit = db.get(GedMatchHit, hit_id)
     if hit is None or hit.space_id != space.id:
-        raise HTTPException(status_code=404, detail="Совпадение не найдено.")
+        raise HTTPException(status_code=404, detail="Супадзенне не знойдзена.")
     if person_id:
         get_person(db, space.id, person_id)
         hit.person_id = person_id
@@ -536,4 +536,4 @@ def link_hit(
         query += f"&matrix={matrix.strip()}"
     if show == "1":
         query += "&show=1"
-    return redirect(request, f"/s/{space.id}/gedmatch?{query}", "Привязка сохранена.")
+    return redirect(request, f"/s/{space.id}/gedmatch?{query}", "Прывязка захавана.")

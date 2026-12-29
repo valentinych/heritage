@@ -24,19 +24,19 @@ EVENT_LABEL = {"B": "рождение", "S": "брак", "D": "смерть"}
 EVENT_ORDER = ("B", "S", "D")
 TABLE_EVENT = {"table_b": "B", "table_s": "S", "table_d": "D"}
 MISSING = {
-    "B": "Индекса рождений на странице нет.",
-    "S": "Индекса браков на странице нет.",
-    "D": "Индекса смертей на странице нет.",
+    "B": "Індэкса нараджэнняў на старонцы няма.",
+    "S": "Індэкса шлюбаў на старонцы няма.",
+    "D": "Індэкса смерцей на старонцы няма.",
 }
 FAILED = {
-    "B": "Не удалось скачать рождения.",
-    "S": "Не удалось скачать браки.",
-    "D": "Не удалось скачать смерти.",
+    "B": "Не ўдалося спампаваць нараджэнні.",
+    "S": "Не ўдалося спампаваць шлюбы.",
+    "D": "Не ўдалося спампаваць смерці.",
 }
 TRUNCATED = {
-    "B": "Рождения скачаны не полностью.",
-    "S": "Браки скачаны не полностью.",
-    "D": "Смерти скачаны не полностью.",
+    "B": "Нараджэнні спампаваны не цалкам.",
+    "S": "Шлюбы спампаваны не цалкам.",
+    "D": "Смерці спампаваны не цалкам.",
 }
 
 COLUMNS = (
@@ -94,9 +94,9 @@ class GenetekaLoad:
         totals = self.counts()
         parts = []
         if self.parish:
-            parts.append(f"Приход {self.parish}.")
+            parts.append(f"Прыход {self.parish}.")
         parts.append(
-            f"Рождения — {totals['рождение']}, браки — {totals['брак']}, смерти — {totals['смерть']}."
+            f"Нараджэнні — {totals['рождение']}, шлюбы — {totals['брак']}, смерці — {totals['смерть']}."
         )
         if self.warnings:
             parts.append(" ".join(self.warnings))
@@ -119,9 +119,9 @@ def dataset_filename(parish: str, w: str, anchor: str) -> str:
 
 def local_hint(space_id: int) -> str:
     return (
-        "Если сервер не открывает сайт, на своём компьютере выполните "
-        f"python -m app.tools.geneteka «адрес» --upload https://62.238.112.84 --space {space_id} --user ИМЯ. "
-        "Пароль программа спросит сама."
+        "Калі сервер не адкрывае сайт, на сваім камп’ютары выканайце "
+        f"python -m app.tools.geneteka «адрас» --upload https://62.238.112.84 --space {space_id} --user ІМЯ. "
+        "Пароль праграма спытае сама."
     )
 
 
@@ -129,18 +129,18 @@ def parse_parish_url(url: str) -> dict[str, str]:
     parsed = urlparse(url.strip())
     host = (parsed.hostname or "").casefold()
     if parsed.scheme not in {"http", "https"} or host != HOST:
-        raise ValueError("Нужна ссылка на geneteka.genealodzy.pl.")
+        raise ValueError("Патрэбна спасылка на geneteka.genealodzy.pl.")
     query = parse_qs(parsed.query)
     op = (query.get("op") or ["gt"])[0]
     if op != "gt":
-        raise ValueError("Нужна ссылка на таблицу прихода Geneteka.")
+        raise ValueError("Патрэбна спасылка на табліцу прыхода Geneteka.")
     w = (query.get("w") or [""])[0]
     rid = (query.get("rid") or [""])[0]
     bdm = (query.get("bdm") or ["B"])[0].upper()
     if bdm == "M":
         bdm = "S"
     if _W.fullmatch(w) is None or _RID.fullmatch(rid) is None or bdm not in EVENT_LABEL:
-        raise ValueError("В ссылке нет региона или номера прихода.")
+        raise ValueError("У спасылцы няма рэгіёна або нумара прыхода.")
     return {"w": w, "rid": rid, "bdm": bdm, "url": url.strip()}
 
 
@@ -339,7 +339,7 @@ def _dedupe(rows: list[dict[str, str]]) -> list[dict[str, str]]:
 
 def _finish(parish: str, w: str, anchor: str, rows: list[dict[str, str]], warnings: list[str], seen: set[str], failed: set[str]) -> GenetekaLoad:
     if len(rows) > MAX_ROWS:
-        raise ValueError("В таблице больше 200 000 строк.")
+        raise ValueError("У табліцы больш за 200 000 радкоў.")
     for code in EVENT_ORDER:
         if code in failed or code in seen:
             continue
@@ -560,7 +560,7 @@ def load_parish(url: str, get, *, page_size: int = PAGE_SIZE, pause: float = 0.3
 
     def paced(target: str, *, ajax: bool = False) -> str:
         if not _host_ok(target):
-            raise GenetekaError("Нужна ссылка на geneteka.genealodzy.pl.")
+            raise GenetekaError("Патрэбна спасылка на geneteka.genealodzy.pl.")
         if calls["n"] and pause:
             time.sleep(pause)
         calls["n"] += 1
@@ -685,7 +685,7 @@ def _pages(tab: dict[str, str], headers: list[str], source: str, paced, page_siz
         payload = json.loads(body)
         data = payload.get("data")
         if not isinstance(data, list):
-            raise ValueError("Пустой ответ Geneteka.")
+            raise ValueError("Пусты адказ Geneteka.")
         if not parish:
             parish = _parish_name(payload)
         added = 0
@@ -730,7 +730,7 @@ def fetch_parish(url: str, *, page_size: int = PAGE_SIZE, pause: float = 0.35) -
                 response = client.get(target, headers=headers)
                 response.raise_for_status()
             except httpx.HTTPError as exc:
-                raise GenetekaError("Не удалось открыть Geneteka.") from exc
+                raise GenetekaError("Не ўдалося адкрыць Geneteka.") from exc
             return response.text
 
         return load_parish(url, get, page_size=page_size, pause=pause)
@@ -738,17 +738,17 @@ def fetch_parish(url: str, *, page_size: int = PAGE_SIZE, pause: float = 0.35) -
 
 def load_from_payload(payload: object) -> GenetekaLoad:
     if not isinstance(payload, dict):
-        raise ValueError("Некорректный индекс.")
+        raise ValueError("Некарэктны індэкс.")
     w = str(payload.get("w") or "")
     anchor = str(payload.get("anchor") or "")
     parish = _ws(str(payload.get("parish") or ""))
     if _W.fullmatch(w) is None or _RID.fullmatch(anchor) is None:
-        raise ValueError("Некорректный индекс прихода.")
+        raise ValueError("Некарэктны індэкс прыхода.")
     raw_rows = payload.get("rows")
     if not isinstance(raw_rows, list) or not raw_rows:
-        raise ValueError("В индексе нет строк.")
+        raise ValueError("У індэксе няма радкоў.")
     if len(raw_rows) > MAX_ROWS:
-        raise ValueError("В таблице больше 200 000 строк.")
+        raise ValueError("У табліцы больш за 200 000 радкоў.")
     rows = []
     for item in raw_rows:
         if isinstance(item, dict):
@@ -761,5 +761,5 @@ def load_from_payload(payload: object) -> GenetekaLoad:
                 warnings.append(item.strip()[:300])
     loaded = _finish(parish, w, anchor, rows, warnings, set(EVENT_LABEL), set())
     if not loaded.rows:
-        raise ValueError("В индексе нет строк.")
+        raise ValueError("У індэксе няма радкоў.")
     return loaded
